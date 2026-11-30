@@ -371,14 +371,43 @@ static ULONG g_snap_vb = 0;
    jsr z łatki), i kiedy: rozpoznanie ekranu, np. menu główne ($206A → $2070). */
 static volatile ULONG g_wait_ret = 0, g_wait_tick = 0;
 static volatile ULONG g_tick_count;          /* definicja niżej */
+/* RESET gry (Esc w misji, użytkownik 30.11.2026): jak przycisk RESET konsoli –
+   nowy stan HAL-u, stos gry od nowa i skok pod $200. Wykonywany tu, w łatce
+   czekania na klatkę (zwykły kod zadania gry w jego kontekście MMU), a nie
+   longjmp-em z wyjątku zadania: tamto zawieszało Amigę (30.11.2026). Tykacz
+   potem sam przewija logo i intro do menu głównego (g_restart_skip). */
+static volatile int g_restart_req = 0;       /* RESET gry przy najbliższym czekaniu na klatkę */
+static volatile ULONG g_mission_tick;
+static volatile int g_paused;
+static ULONG g_restart_count, g_restart_skip;
+static void *g_game_stack_top = NULL;
+extern void us_game_jump(void (*pc)(void), void *sp);
+static void game_reset(void)
+{
+    g_restart_req = 0;
+    Forbid();                                 /* tykacz nie rysuje w trakcie zerowania */
+    int ntsc = md.ntsc;
+    md_init(rom_base, ROM_SIZE);
+    md.ram = gram_base; md.ntsc = ntsc;
+    Permit();
+    g_md_usp = 0; g_md_sr_hi = 0x27; g_vb_pending = 0;
+    g_mission_tick = 0;
+    g_paused = 0; snd_paused = 0;
+    g_restart_count++;
+    g_restart_skip = 1;
+    us_game_jump((void (*)(void))0x00000200UL, g_game_stack_top);
+}
+
 void us_hal_waitflag_c(ULONG ret)
 {
+    if (g_restart_req && g_game_stack_top) game_reset();
     g_halflag_calls++;
     g_wait_ret = ret; g_wait_tick = g_tick_count;
     while (!(*(volatile UBYTE *)0x00FF0420UL & 1)) {
         if (!g_wake_mask) break;
         g_halwait_sleeps++;
         Wait(g_wake_mask);
+        if (g_restart_req && g_game_stack_top) game_reset();
     }
     /* Flaga ustawiona = handler VBlank gry już przeszedł, pętla główna jeszcze
        nie zaczęła nowej klatki: spójny stan VDP – migawka obrazu (zwykły
@@ -397,11 +426,13 @@ static volatile ULONG g_mission_tick = 0;    /* ostatnie tyknięcie w pętli lot
 void us_hal_waitflag2_c(void)
 {
     g_halflag2_calls++;
+    if (g_restart_req && g_game_stack_top) game_reset();
     g_mission_tick = g_tick_count;              /* pętla lotu = trwa misja (napis broni) */
     while (!(*(volatile UBYTE *)0x00FF12FAUL & 1)) {
         if (!g_wake_mask) break;
         g_halwait_sleeps++;
         Wait(g_wake_mask);
+        if (g_restart_req && g_game_stack_top) game_reset();
     }
 }
 
@@ -430,6 +461,8 @@ static void render_probe(int stage)
     ReadEClock(&ev);
     g_probe_t[stage] = ev.ev_lo;
 }
+#define PEN_BLACK 67
+#define PEN_WHITE 68
 static int                 g_clut = 0;        /* opcja CLUT: ekran P96 8-bit zamiast okna ARGB */
 static ULONG               g_disp_hz10 = 0;   /* zmierzone odświeżanie ekranu RTG × 10 */
 static ULONG               g_mode_id = 0;
@@ -460,7 +493,7 @@ static ULONG g_sr_n = 0;
 struct Library            *P96Base = NULL;   /* nagłówek proto/Picasso96.h deklaruje extern */
 static struct Screen      *g_screen = NULL;
 static ULONG               g_pal_prev[64];
-static ULONG               g_loadrgb[3 + 64 * 3 + 2];
+static ULONG               g_loadrgb[4 + 66 * 3 + 2];
 #define SCR_W 320
 #define SCR_H 224
 static uint8_t g_indexed_own[SCR_W * SCR_H];   /* render w tykaczu (zapas: VBlank z trapu) */
@@ -758,6 +791,14 @@ static void weapon_next(void)
 /* Esc nie kończy gry od razu (użytkownik 30.11.2026): pierwsze Esc zatrzymuje
    grę i pokazuje pytanie, drugie Esc kończy, ogień / inny klawisz wraca. */
 static volatile int g_esc_ask = 0;
+/* Esc zależnie od ekranu (użytkownik 30.11.2026): w misji pytanie i RESET gry do
+   menu głównego (g_esc_mode 2), w menu głównym pytanie i koniec gry (1), gdzie
+   indziej (OPTIONS, kampania, pilot, mapa, intro) Esc = Start. */
+static int g_esc_mode = 1;
+static int g_esc_start_pulse = 0;            /* tyknięcia trzymania Startu z Esc */
+/* g_restart_req, g_restart_count, g_restart_skip: przy game_reset() wyżej */
+static ULONG g_keep_camp = 0; static UBYTE g_keep_pilot = 0;
+static int g_in_mission_sticky = 0;          /* misja (zamrożona w pauzie P) */
 static int g_esc_was_paused = 0;
 static void esc_cancel(void)
 {
@@ -773,7 +814,8 @@ static int g_menu_sel = 3;                    /* 0 A, 1 B, 2 C, 3 Start */
 static int g_menu_btn = 0;                    /* przycisk MD trzymany od naciśnięcia w menu */
 static int menu_main_now(void)
 {
-    return (g_control == CTL_JOY1 || g_control == CTL_JOY2A || g_control == CTL_JOY2B) &&
+    /* joystick i klawiatura (strzałki + Spacja); pad CD32 ma wszystkie przyciski */
+    return g_control != CTL_CD32 &&
            g_wait_ret == MENU_MAIN_RET && g_tick_count - g_wait_tick < 10;
 }
 
@@ -788,10 +830,26 @@ static void input_key(UWORD code, uint8_t *kb)
 {
     int down = !(code & 0x80);
     int key = code & 0x7F;
-    if (key == 0x45) {                                             /* Esc: pytanie, drugie Esc = koniec */
+    if (key == 0x45) {                                             /* Esc zależnie od ekranu */
         if (!down) return;
-        if (g_esc_ask) { g_user_quit = 1; return; }
-        g_esc_ask = 1; g_esc_was_paused = g_paused; g_paused = 1; snd_paused = 1;
+        if (g_esc_ask) {                                           /* drugie Esc = tak */
+            if (g_esc_mode == 2) {
+                g_esc_ask = 0;
+                if (gram_base) {                                   /* kampania i pilot zostają */
+                    g_keep_camp = (ULONG)gram_base[0x10C0] << 24 | (ULONG)gram_base[0x10C1] << 16 |
+                                  (ULONG)gram_base[0x10C2] << 8 | gram_base[0x10C3];
+                    g_keep_pilot = gram_base[0x10A4];
+                }
+                g_restart_req = 1;
+                g_paused = 0; snd_paused = 0;                  /* gra dojdzie do pętli czekania */
+            } else g_user_quit = 1;
+            return;
+        }
+        int mm = g_wait_ret == MENU_MAIN_RET && g_tick_count - g_wait_tick < 10;
+        if (g_in_mission_sticky || mm) {
+            g_esc_mode = g_in_mission_sticky ? 2 : 1;
+            g_esc_ask = 1; g_esc_was_paused = g_paused; g_paused = 1; snd_paused = 1;
+        } else g_esc_start_pulse = 6;                              /* podmenu, mapa, intro: Start */
         return;
     }
     if (g_esc_ask && down) { esc_cancel(); return; }               /* inny klawisz = nie kończ */
@@ -800,6 +858,25 @@ static void input_key(UWORD code, uint8_t *kb)
         return;
     }
     int a = g_key_action[key] - 1;
+    if (g_control == CTL_KEYBOARD) {
+        /* Klawiatura poza misją jak joystick (użytkownik 30.11.2026): w menu głównym
+           strzałki góra/dół przesuwają kreskę, Spacja wybiera; w innych menu
+           (demo, OPTIONS, mapa) Spacja = Start. W misji Spacja jak dotąd. */
+        static int space_btn = 0;                    /* przycisk MD trzymany Spacją (4..7) */
+        int mis = g_mission_tick && g_tick_count - g_mission_tick <= 25;
+        if (key == 0x40) {
+            if (!down && space_btn) { kb[space_btn] = 0; space_btn = 0; return; }
+            if (down && !space_btn && !mis) {
+                space_btn = menu_main_now() ? (g_menu_sel < 3 ? 4 + g_menu_sel : 7) : 7;
+                kb[space_btn] = 1;
+                return;
+            }
+        }
+        if (down && menu_main_now() && (a == 0 || a == 1)) {
+            g_menu_sel = (g_menu_sel + (a == 0 ? 3 : 1)) % 4;
+            return;
+        }
+    }
     if (a < 0) {
         /* Joystick: klawisze A, B, C = przyciski A, B, C pada (menu gry: kampania,
            drugi pilot, OPTIONS; użytkownik 30.11.2026), gdy nie mają innej funkcji */
@@ -932,6 +1009,7 @@ static void weapon_hud(uint8_t *fb, const ULONG *pal)
         if (l > lhi) { lhi = l; hi = i; }
         if (l < llo) { llo = l; lo = i; }
     }
+    if (g_clut) { hi = PEN_WHITE; lo = PEN_BLACK; }    /* stałe kolory nakładek */
     char l1[24], l2[24];
     l2[0] = 0;
     if (g_control == CTL_JOY2A) {
@@ -962,6 +1040,15 @@ static void pal_hi_lo(const ULONG *pal, int *hi, int *lo)
         if (l > lhi) { lhi = l; *hi = i; }
         if (l < llo) { llo = l; *lo = i; }
     }
+}
+
+/* Nakładki portu (napis broni, okienka Esc i F10): na ekranie 8-bit stałe pióra
+   67 = czarny, 68 = biały (ustawiane razem z paletą gry), bo jasność palety gry
+   bywa wyrównana i tekst ginął (menu główne, 30.11.2026). Okno ARGB: z palety gry. */
+static void overlay_pens(const ULONG *pal, int *hi, int *lo)
+{
+    if (g_clut) { *hi = PEN_WHITE; *lo = PEN_BLACK; }
+    else pal_hi_lo(pal, hi, lo);
 }
 
 /* Kreska wyboru w menu głównym: przed „A:”, „B:”, „C:” (kolumna 4, wiersze
@@ -1008,13 +1095,16 @@ static void f57_text(uint8_t *fb, int x0, int y0, const char *t, int col)
                 if (g[y] & (0x10 >> x)) fb[(y0 + y) * 320 + x0 + k * 6 + x] = (uint8_t)col;
     }
 }
+static void f57_str(uint8_t *fb, int x0, int y0, const char *t, int n, int col);
 static void esc_box(uint8_t *fb, const ULONG *pal)
 {
-    static const char *const ln[3] = { "QUIT GAME?", "ESC: YES", "FIRE OR KEY: NO" };
+    static const char *const lq[3] = { "QUIT THE GAME?", "ESC: YES", "FIRE OR KEY: NO" };
+    static const char *const lm[3] = { "QUIT THE MISSION?", "ESC: YES, TO THE MAIN MENU", "FIRE OR KEY: NO" };
+    const char *const *ln = g_esc_mode == 2 ? lm : lq;
     int hi, lo;
     if (!g_esc_ask) return;
-    pal_hi_lo(pal, &hi, &lo);
-    int w = 15 * 6 - 1 + 16, h = 3 * 11 - 4 + 16;
+    overlay_pens(pal, &hi, &lo);
+    int w = 26 * 6 - 1 + 16, h = 3 * 11 - 4 + 16;
     int x0 = (320 - w) / 2, y0 = (224 - h) / 2;
     for (int y = 0; y < h; y++)
         for (int x = 0; x < w; x++) {
@@ -1023,7 +1113,7 @@ static void esc_box(uint8_t *fb, const ULONG *pal)
         }
     for (int i = 0; i < 3; i++) {
         int tw = (int)strlen(ln[i]) * 6 - 1;
-        f57_text(fb, x0 + (w - tw) / 2, y0 + 8 + i * 11, ln[i], hi);
+        f57_str(fb, x0 + (w - tw) / 2, y0 + 8 + i * 11, ln[i], 40, hi);
     }
 }
 
@@ -1096,8 +1186,8 @@ static int bug_save_bmp(const char *path, const uint8_t *idx, const ULONG *pal)
     put_le32(hdr + 14, 40); put_le32(hdr + 18, SCR_W); put_le32(hdr + 22, SCR_H);
     hdr[26] = 1; hdr[28] = 8;
     put_le32(hdr + 34, SCR_W * SCR_H); put_le32(hdr + 46, 256);
-    for (int i = 0; i < 67; i++) {
-        ULONG c = pal[i < 64 ? i : 17 + (i - 64)];
+    for (int i = 0; i < 69; i++) {
+        ULONG c = i < 64 ? pal[i] : i < 67 ? pal[17 + (i - 64)] : i == PEN_BLACK ? 0 : 0xFFFFFF;
         hdr[54 + i * 4 + 0] = c & 0xFF; hdr[54 + i * 4 + 1] = (c >> 8) & 0xFF; hdr[54 + i * 4 + 2] = (c >> 16) & 0xFF;
     }
     BPTR f = Open((STRPTR)path, MODE_NEWFILE);
@@ -1258,7 +1348,7 @@ static void bug_box(uint8_t *fb, const ULONG *pal)
     if (g_bug == BUG_NONE) return;
     int hi, lo;
     char t[64];
-    pal_hi_lo(pal, &hi, &lo);
+    overlay_pens(pal, &hi, &lo);
     const int X0 = 6, Y0 = 20, W = 308, H = 192;
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++)
@@ -1345,11 +1435,26 @@ static void tick_frame(struct Window *w, uint8_t *pad)
        Gra ma A = Hellfire, C = działko (a jej ustawienie BUTTONS zna tylko
        przesunięcia, bez tego układu), więc w misji port zamienia przyciski
        A i C. W menu A / B / C zostają jak w grze (kampania, pilot, OPTIONS). */
+    if (!g_paused) g_in_mission_sticky = g_mission_tick && g_tick_count - g_mission_tick <= 25;
+    int start_extra = 0;
+    if (g_esc_start_pulse) { g_esc_start_pulse--; start_extra = 1; }   /* Esc w podmenu = Start */
+    if (g_restart_skip) {
+        /* po RESET gry: Start co 30 tyknięć przewija logo i intro do menu głównego;
+           kampania i pilot sprzed RESET-u wpisywane, aż menu się pojawi */
+        if (gram_base) {
+            gram_base[0x10C0] = g_keep_camp >> 24; gram_base[0x10C1] = g_keep_camp >> 16;
+            gram_base[0x10C2] = g_keep_camp >> 8;  gram_base[0x10C3] = g_keep_camp;
+            gram_base[0x10A4] = g_keep_pilot;
+        }
+        if (g_wait_ret == MENU_MAIN_RET && g_tick_count - g_wait_tick < 10) g_restart_skip = 0;
+        else if (++g_restart_skip > 3000) g_restart_skip = 0;          /* zapas: ok. 50 s */
+        else if ((g_restart_skip % 30) < 4) start_extra = 1;
+    }
     int ka = pad[4] | g_ap_pad[4] | jp[4], kc = pad[6] | g_ap_pad[6] | jp[6];
     if (g_mission_tick && g_tick_count - g_mission_tick <= 25) { int t = ka; ka = kc; kc = t; }
     md_pad1_set(pad[0] | g_ap_pad[0] | jp[0], pad[1] | g_ap_pad[1] | jp[1], pad[2] | g_ap_pad[2] | jp[2],
                 pad[3] | g_ap_pad[3] | jp[3], ka, pad[5] | g_ap_pad[5] | jp[5],
-                kc, pad[7] | g_ap_pad[7] | jp[7]);
+                kc, pad[7] | g_ap_pad[7] | jp[7] | start_extra);
     struct EClockVal t0, t1, t2, t3;
     if (TimerBase) ReadEClock(&t0);
     static ULONG last_seq = 0;
@@ -1414,6 +1519,9 @@ static void tick_frame(struct Window *w, uint8_t *pad)
                 g_loadrgb[k++] = ((c >>  8) & 0xFF) * 0x01010101UL;
                 g_loadrgb[k++] = ( c        & 0xFF) * 0x01010101UL;
             }
+            g_loadrgb[k++] = (2UL << 16) | PEN_BLACK;      /* stałe pióra nakładek: czarny, biały */
+            g_loadrgb[k++] = 0; g_loadrgb[k++] = 0; g_loadrgb[k++] = 0;
+            g_loadrgb[k++] = 0xFFFFFFFFUL; g_loadrgb[k++] = 0xFFFFFFFFUL; g_loadrgb[k++] = 0xFFFFFFFFUL;
             g_loadrgb[k++] = 0;
             LoadRGB32(&g_screen->ViewPort, g_loadrgb);
             memcpy(g_pal_prev, g_pal, sizeof(g_pal_prev));
@@ -2647,13 +2755,14 @@ int main(int argc, char **argv)
         Delay(5);
 
         void (*target)(void) = (void (*)(void))0x00000200UL;
+        g_game_stack_top = stack_top;              /* RESET gry (Esc w misji) */
         int from_longjmp = setjmp(g_bootstart_jmp);
 
         if (from_longjmp == 0) {
             /* Normalna ścieżka: Enter + skok do kodu gry na prywatnym stosie. */
             struct MMUContext *prev = EnterMMUContext(ctx, FindTask(NULL));
             if (prev) {
-                if (g_fast_on) {
+                if (g_fast_on && !g_us_old_vec2) {         /* raz – także po RESET gry */
                     g_fast_handled = g_fast_fallback = g_fast_mismatch = g_fast_fb_count = 0;
                     g_us_new_vec2 = (ULONG)&us_fast_bus_entry;
                     g_us_old_vec2 = Supervisor((ULONG (*)())us_set_vec2_super);

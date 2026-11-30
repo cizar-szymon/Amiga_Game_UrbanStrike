@@ -45,8 +45,15 @@ KLAWISZE (domyslne)
   C         pociski Hellfire (C)
   M         mapa i stan misji (Start)
   P         pauza
-  Esc       koniec - gra pyta, drugie Esc konczy, inny klawisz wraca do gry
+  Esc       w misji: pytanie, drugie Esc wraca do menu glownego
+            w menu glownym: pytanie, drugie Esc konczy gre
+            w opcjach, kampanii (haslo) i wyborze pilota: powrot do menu
+            glownego
   F10       zgloszenie bledu (nizej)
+
+W menu klawiatura dziala jak joystick: w menu glownym strzalki gora / dol
+przesuwaja kreske na A, B, C albo "Press Start", Spacja wybiera; na innych
+ekranach (demo, intro, opcje, mapa) Spacja dziala jak Start.
 
 Joystick:
 - 1 przycisk: strzal wybrana bronia, Spacja zmienia bron.

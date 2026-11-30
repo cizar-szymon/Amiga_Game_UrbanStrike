@@ -5,6 +5,15 @@ Reporting a bug: press F10 in the game (with TCP/IP the report goes to the
 game server; without it, send the files from user/bugNNN). Always give the
 release number (in the Shell: Version "Urban Strike").
 
+0.2 (30.11.2026)
+- Esc: in a mission it asks and goes back to the main menu (the campaign
+  and the copilot stay chosen); in Options, the campaign and copilot screens
+  it goes back to the main menu; in the main menu it asks and quits.
+- Keyboard in the menus like a joystick: arrows move the dash in the main
+  menu, Space chooses; elsewhere Space works as Start.
+- The texts of the weapon display and of the windows are black and white,
+  easy to read on every screen.
+
 0.1 (30.11.2026) - first release
 - The original Mega Drive game running natively on the 68060 of a Warp card,
   full speed, every frame, on an RTG screen (50 Hz = PAL, 60 Hz = NTSC).

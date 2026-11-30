@@ -46,8 +46,15 @@ KEYS (the defaults)
   C        Hellfire missiles (C)
   M        map and mission status (Start)
   P        pause
-  Esc      quit - the game asks, Esc again quits, any other key goes on
+  Esc      in a mission: asks, Esc again goes back to the main menu
+           in the main menu: asks, Esc again quits the game
+           in Options, the campaign (password) and copilot screens: back to
+           the main menu
   F10      bug report (see below)
+
+In the menus the keyboard works like a joystick: in the main menu the arrows
+up / down move the dash to A, B, C or "Press Start", Space chooses; in the
+other screens (demo, intro, Options, map) Space works as Start.
 
 Joystick:
 - 1 button: fire with the chosen weapon, Space changes the weapon.

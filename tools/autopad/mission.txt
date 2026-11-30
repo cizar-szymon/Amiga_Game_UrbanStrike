@@ -1,0 +1,2 @@
+300:start+ 305:start- 400:start+ 405:start- 500:start+ 505:start- 600:start+ 605:start- 700:start+ 705:start- 800:start+ 805:start-
+1000:up+ 1400:up-

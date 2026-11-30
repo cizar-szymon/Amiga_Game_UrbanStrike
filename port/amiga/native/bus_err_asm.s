@@ -101,6 +101,16 @@ _us_yield_stub:
 | Przełącza SP na prywatny stos i woła fn. Powrót tylko gdy fn wróci.
     .globl _us_call_on_stack
     .globl _g_us_c_sp
+| void us_game_jump(void (*pc)(void), void *sp): RESET gry – nowy stos gry i skok
+| pod pc (zwykle $200), bez powrotu. Wołane z łatki czekania na klatkę (kod zadania
+| gry w jego kontekście MMU), nie z wyjątku (Esc w misji, 30.11.2026).
+    .globl _us_game_jump
+_us_game_jump:
+    movea.l 4(%sp),%a0
+    movea.l 8(%sp),%a1
+    movea.l %a1,%sp
+    jmp     (%a0)
+
 _us_call_on_stack:
     movea.l 4(%sp),%a0
     movea.l 8(%sp),%a1
