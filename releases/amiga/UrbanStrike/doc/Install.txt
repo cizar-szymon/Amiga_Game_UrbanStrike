@@ -1,0 +1,27 @@
+URBAN STRIKE - how to start / jak uruchomic
+===========================================
+
+1. The game ROM / ROM gry
+   Put your own dump of the cartridge "Urban Strike (USA, Europe)" into the
+   drawer rom as:
+       UrbanStrike/rom/urbanstrike.md
+   It must be 2 097 152 bytes, SHA-1 897a8f6a08d6d7d6e5316f8047532b3e4603e705
+   (the name "Urban Strike (USA, Europe).md" works too). The ROM is not part
+   of this package.
+
+   Wloz wlasny zrzut kartridza "Urban Strike (USA, Europe)" do szuflady rom
+   jako UrbanStrike/rom/urbanstrike.md (2 097 152 bajty, SHA-1 jak wyzej;
+   dziala tez nazwa "Urban Strike (USA, Europe).md"). ROM-u nie ma w paczce.
+
+2. mmu.library
+   The game needs mmu.library (MMULib by Thomas Richter, tested with 47,
+   Aminet util/libs/MMULib). If LIBS:mmu.library is missing, install MMULib.
+
+   Gra potrzebuje mmu.library (MMULib, testowana 47, Aminet util/libs/MMULib).
+   Jesli nie ma LIBS:mmu.library, zainstaluj MMULib.
+
+3. Start / Uruchomienie
+   Double-click "Urban Strike", choose the sound and the controls, Play.
+   Kliknij dwa razy "Urban Strike", wybierz dzwiek i sterowanie, Graj.
+
+More / wiecej: doc/UrbanStrike_en.txt, doc/UrbanStrike.txt

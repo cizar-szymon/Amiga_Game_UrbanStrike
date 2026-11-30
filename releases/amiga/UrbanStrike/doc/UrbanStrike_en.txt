@@ -1,0 +1,85 @@
+URBAN STRIKE for the Amiga (with a Warp card)
+=============================================
+
+Urban Strike (Electronic Arts, 1994) never came out on the Amiga, though its
+forerunners Desert Strike and Jungle Strike did. This port runs the original
+Mega Drive code natively on the 68060 of a Warp card: nothing is emulated, the
+Mega Drive hardware (picture, sound, pads) is replaced by Amiga code. You need
+your own dump of the cartridge (see Install.txt).
+
+Made for the Amiga 500 / 1200 / 3000 / 4000 with a Warp card (Warp 560, 1240,
+1260, 1260 Extreme, 7060) and tested on an A4000 with a Warp 7060 and an A1200
+with a Warp 1260 Extreme (68060). Thanks to the Warp's graphics card the game
+runs at full speed, every frame, on its RTG screen.
+
+
+REQUIREMENTS
+------------
+- Amiga with a 68060 (Warp card), Fast RAM, AmigaOS 3.2
+- RTG (Picasso96) - the Warp's graphics card
+- mmu.library (MMULib by Thomas Richter, Aminet: util/libs/MMULib; tested with 47)
+- your own dump of the cartridge "Urban Strike (USA, Europe)", 2 MB
+- for the bug reports: a running TCP/IP stack (e.g. Roadshow)
+
+
+STARTING
+--------
+Double-click "Urban Strike". The settings window opens:
+
+- Sound: Paula (fastest) or AHI; "New effects: real helicopter sound" plays
+  the rotor of a real helicopter instead of the Mega Drive one.
+- Controls: keyboard (keys can be changed), joystick with 1 button, joystick
+  with 2 buttons (two kinds), CD32 pad (its buttons can be changed).
+- "Show weapon in corner": with a joystick, the weapon of each fire button.
+- Play starts the game, the settings are saved. The window closes when the
+  game ends.
+
+The picture follows the screen: on a 50 Hz screen the game runs like the
+European console (PAL), on a 60 Hz screen (HDMI) like the US one (NTSC).
+
+
+KEYS (the defaults)
+-------------------
+  arrows   fly / walk
+  Z        Gun (A)
+  X        Hydra rockets (B)
+  C        Hellfire missiles (C)
+  M        map and mission status (Start)
+  P        pause
+  Esc      quit - the game asks, Esc again quits, any other key goes on
+  F10      bug report (see below)
+
+Joystick:
+- 1 button: fire with the chosen weapon, Space changes the weapon.
+- 2 buttons "1 Fire + 2 Change": button 2 changes the weapon.
+- 2 buttons "1 Gun + 2 Hellfire/Hydra": button 1 the gun, button 2 Hellfire
+  or Hydra, Space switches between them.
+- In the menus fire 1 works as Start (ends the demo, starts the game). In the
+  main menu up / down moves the dash to A, B, C or "Press Start", fire chooses.
+  The keys A, B and C are the pad buttons A, B and C (campaign, copilot,
+  options).
+- Every mission starts with the gun.
+
+CD32 pad: red = Gun, blue = Hydra, green = Hellfire, Play = map, yellow =
+pause (changeable in the settings window).
+
+
+BUG REPORTS (F10)
+-----------------
+F10 stops the game and saves the drawer user/bugNNN in the game drawer:
+bugNNN.txt (version, your Amiga, settings, the state of the game),
+bugNNN-screen.bmp (the picture) and bugNNN.bin (the state of the console).
+
+With TCP/IP running, a window opens: your e-mail (optional, remembered) and
+what happened (up to 1000 letters). Return sends the report to the game
+server, Esc closes the window without sending. Sent are: your e-mail, your
+text, a short description of your Amiga and the three files. Without TCP/IP
+the files are only saved - send them by e-mail.
+
+
+LICENCE
+-------
+The port (the Amiga code) is under the GNU GPL 2 (COPYING). Urban Strike and
+its ROM belong to Electronic Arts and are not part of this package. The game's
+sound recordings are included with the permission of their author; the real
+helicopter sound comes from a film by the author of the port.

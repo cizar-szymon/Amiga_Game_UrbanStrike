@@ -1,0 +1,8 @@
+300:start+ 305:start- 400:start+ 405:start- 500:start+ 505:start- 600:start+ 605:start- 700:start+ 705:start- 800:start+ 805:start-
+1000:start+ 1005:start- 1200:start+ 1205:start- 1400:start+ 1405:start-
+1600:up+ 1800:up- 1800:left+ 1950:left- 1950:down+ 2100:down- 2100:right+ 2300:right-
+1650:a+ 1656:a- 1700:a+ 1706:a- 1750:b+ 1756:b- 1900:a+ 1906:a- 2000:a+ 2006:a- 2200:a+ 2206:a-
+2300:up+ 2300:right+ 2500:right- 2600:up- 2600:left+ 2800:left- 2800:down+ 3000:down-
+2350:a+ 2356:a- 2450:a+ 2456:a- 2550:b+ 2556:b- 2700:a+ 2706:a- 2900:a+ 2906:a-
+3000:up+ 3300:up- 3300:right+ 3500:right- 3500:down+ 3700:down- 3700:left+ 3900:left-
+3100:a+ 3106:a- 3200:a+ 3206:a- 3400:a+ 3406:a- 3600:b+ 3606:b- 3800:a+ 3806:a-

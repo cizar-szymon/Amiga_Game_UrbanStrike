@@ -1,0 +1,31 @@
+# Pliki mastera, które NIE idą na publiczny GitHub (tools/push_public.sh), decyzja
+# użytkownika 30.11.2026: bez bajtów i listingów kodu gry, bez narzędzi analizy ROM-u
+# i zgrywania dźwięków, bez plików MAME.
+
+# bajty / listingi kodu gry
+game/instructions.csv
+game/analysis/
+tools/vasm_roundtrip/
+
+# narzędzia analizy ROM-u
+tools/analysis/
+tools/ghidra_scripts/
+tools/usbuild/
+tools/rom_scan.py
+tools/rom_header.py
+tools/scan_absw.py
+tools/scan_full.py
+tools/compare_ram.py
+tools/mame_lua/
+docs/ghidra-setup.md
+
+# narzędzia zgrywania dźwięków
+tools/snd_convert.py
+tools/snd_record.py
+tools/snd_rotor.py
+tools/snd_rotor_mame.py
+tools/snd_rotor_real.py
+
+# MAME (wzorzec)
+snap/
+cfg/

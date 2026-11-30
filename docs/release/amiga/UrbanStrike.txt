@@ -1,0 +1,83 @@
+URBAN STRIKE dla Amigi (z karta Warp)
+=====================================
+
+Urban Strike (Electronic Arts, 1994) nigdy nie ukazal sie na Amige, choc
+poprzednie czesci serii - Desert Strike i Jungle Strike - tak. Ten port
+wykonuje oryginalny kod z Mega Drive bezposrednio na procesorze 68060 karty
+Warp: nic nie jest emulowane, sprzet Mega Drive (obraz, dzwiek, pady) zastapil
+kod Amigi. Potrzebny jest wlasny zrzut kartridza (patrz Install.txt).
+
+Port przeznaczony dla Amigi 500 / 1200 / 3000 / 4000 z karta Warp (Warp 560,
+1240, 1260, 1260 Extreme, 7060), testowany na A4000 z Warp 7060 i A1200 z Warp
+1260 Extreme (68060). Dzieki karcie graficznej Warpa gra dziala w pelnym tempie,
+kazda klatka, na ekranie RTG.
+
+
+WYMAGANIA
+---------
+- Amiga z 68060 (karta Warp), Fast RAM, AmigaOS 3.2
+- RTG (Picasso96) - karta graficzna Warpa
+- mmu.library (MMULib, Thomas Richter, Aminet: util/libs/MMULib; testowana 47)
+- wlasny zrzut kartridza "Urban Strike (USA, Europe)", 2 MB
+- do zgloszen bledow: dzialajacy stos TCP/IP (np. Roadshow)
+
+
+URUCHOMIENIE
+------------
+Kliknij dwa razy "Urban Strike". Otwiera sie okno ustawien:
+
+- Dzwiek: Paula (najszybsza) albo AHI; "Nowe efekty: prawdziwy dzwiek
+  smiglowca" - wirnik prawdziwego smiglowca zamiast dzwieku z Mega Drive.
+- Sterowanie: klawiatura (klawisze do zmiany), joystick 1-przyciskowy,
+  joystick 2-przyciskowy (dwa rodzaje), pad CD32 (przyciski do zmiany).
+- "Pokazuj bron w rogu": przy joysticku bron pod kazdym przyciskiem.
+- Graj uruchamia gre i zapisuje ustawienia. Okno zamyka sie razem z gra.
+
+Obraz dopasowuje sie do ekranu: przy 50 Hz gra dziala jak konsola europejska
+(PAL), przy 60 Hz (HDMI) jak amerykanska (NTSC).
+
+
+KLAWISZE (domyslne)
+-------------------
+  strzalki  lot / chodzenie
+  Z         dzialko - Gun (A)
+  X         rakiety Hydra (B)
+  C         pociski Hellfire (C)
+  M         mapa i stan misji (Start)
+  P         pauza
+  Esc       koniec - gra pyta, drugie Esc konczy, inny klawisz wraca do gry
+  F10       zgloszenie bledu (nizej)
+
+Joystick:
+- 1 przycisk: strzal wybrana bronia, Spacja zmienia bron.
+- 2 przyciski "1 strzal + 2 zmiana": przycisk 2 zmienia bron.
+- 2 przyciski "1 Gun + 2 Hellfire/Hydra": przycisk 1 dzialko, przycisk 2
+  Hellfire albo Hydra, Spacja przelacza.
+- W menu ogien 1 dziala jak Start (konczy demo, uruchamia gre). W menu
+  glownym gora / dol przesuwa kreske na A, B, C albo "Press Start", ogien
+  wybiera. Klawisze A, B i C to przyciski A, B i C pada (kampania, drugi
+  pilot, opcje).
+- Kazda misja zaczyna sie z dzialkiem.
+
+Pad CD32: czerwony = Gun, niebieski = Hydra, zielony = Hellfire, Play = mapa,
+zolty = pauza (do zmiany w oknie ustawien).
+
+
+ZGLASZANIE BLEDOW (F10)
+-----------------------
+F10 zatrzymuje gre i zapisuje szuflade user/bugNNN w szufladzie gry:
+bugNNN.txt (wersja, Twoja Amiga, ustawienia, stan gry), bugNNN-screen.bmp
+(obraz) i bugNNN.bin (stan konsoli).
+
+Gdy dziala TCP/IP, otwiera sie okno: Twoj e-mail (nieobowiazkowy, zapamietany)
+i opis, co sie stalo (do 1000 znakow). Return wysyla zgloszenie na serwer gier,
+Esc zamyka okno bez wysylania. Wysylane sa: e-mail, opis, krotki opis Twojej
+Amigi i trzy pliki. Bez TCP/IP pliki sa tylko zapisywane - wyslij je e-mailem.
+
+
+LICENCJA
+--------
+Port (kod Amigi) jest na licencji GNU GPL 2 (COPYING). Urban Strike i jego ROM
+naleza do Electronic Arts i nie sa czescia paczki. Nagrania dzwiekow gry sa
+dolaczone za zgoda ich autora; prawdziwy dzwiek smiglowca pochodzi z filmu
+autora portu.

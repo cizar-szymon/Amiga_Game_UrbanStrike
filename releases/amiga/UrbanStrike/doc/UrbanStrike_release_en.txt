@@ -1,0 +1,18 @@
+Urban Strike for the Amiga - releases
+=====================================
+
+Reporting a bug: press F10 in the game (with TCP/IP the report goes to the
+game server; without it, send the files from user/bugNNN). Always give the
+release number (in the Shell: Version "Urban Strike").
+
+0.1 (30.11.2026) - first release
+- The original Mega Drive game running natively on the 68060 of a Warp card,
+  full speed, every frame, on an RTG screen (50 Hz = PAL, 60 Hz = NTSC).
+- Settings window: Paula or AHI sound, real helicopter sound, keyboard
+  (changeable keys), joystick with 1 or 2 buttons, CD32 pad.
+- Joystick: menus with fire as Start and a dash in the main menu, the weapon
+  of each button in the corner during missions.
+- Weapons: A = Gun, B = Hydra, C = Hellfire; every mission starts with the gun.
+- Esc asks before quitting; P pauses.
+- F10: bug report with a picture and the state of the game, sent to the game
+  server.

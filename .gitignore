@@ -1,0 +1,28 @@
+# Private: ROM gracza, pełny disassembly, nagrania, pełne paczki.
+# Nic z tego katalogu nie trafia do publicznego repo ani do releases/.
+private/
+
+# Stan MAME (zapis gry emulatora wzorcowego)
+nvram/
+
+# Katalogi buildów
+build/
+port/pc/build/
+port/amiga/build/
+
+# Narzędzia / artefakty
+*.o
+*.obj
+*.exe
+*.dll
+*.a
+
+# Pliki edytora
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Python
+__pycache__/

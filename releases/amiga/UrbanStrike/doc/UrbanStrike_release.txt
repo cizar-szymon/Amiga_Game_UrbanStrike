@@ -1,0 +1,18 @@
+Urban Strike dla Amigi - wydania
+================================
+
+Zgloszenie bledu: F10 w grze (z TCP/IP zgloszenie idzie na serwer gier; bez
+niego wyslij pliki z user/bugNNN). Zawsze podaj numer wydania (w Shellu:
+Version "Urban Strike").
+
+0.1 (30.11.2026) - pierwsze wydanie
+- Oryginalna gra z Mega Drive wykonywana bezposrednio na 68060 karty Warp,
+  pelne tempo, kazda klatka, ekran RTG (50 Hz = PAL, 60 Hz = NTSC).
+- Okno ustawien: dzwiek Paula albo AHI, prawdziwy dzwiek smiglowca,
+  klawiatura (klawisze do zmiany), joystick 1- i 2-przyciskowy, pad CD32.
+- Joystick: menu z ogniem jako Start i kreska w menu glownym, bron pod kazdym
+  przyciskiem w rogu ekranu w czasie misji.
+- Bronie: A = dzialko, B = Hydra, C = Hellfire; kazda misja zaczyna sie
+  z dzialkiem.
+- Esc pyta przed wyjsciem; P - pauza.
+- F10: zgloszenie bledu z obrazem i stanem gry, wysylane na serwer gier.
