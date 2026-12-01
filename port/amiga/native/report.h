@@ -1,14 +1,10 @@
-/* Zgłoszenie błędu na serwer gier (report.c). */
+/* Zgłoszenie błędu: uruchomienie wspólnego programu WarpReport (report.c). */
 #ifndef US_REPORT_H
 #define US_REPORT_H
 
-#define US_REPORT_MAX_FILES 4
-
-int  us_report_send(const char *host, int port, const char *version, const char *email,
-                    const char *text, const char *machine, const char *const *files, int nfiles);
-int  us_report_result(char *text, int size, int *ok);   /* 1 = gotowe (raz) */
+int  us_report_run(const char *cmd);      /* 1 = proces wystartował */
+int  us_report_result(long *rc);          /* 1 = WarpReport skończył (raz); rc jego kod powrotu, -1 = nie dało się uruchomić */
 int  us_report_busy(void);
-int  us_report_network(void);                           /* stos TCP/IP działa */
-void us_report_quit(void);
+void us_report_quit(void);                /* koniec gry: Ctrl-C do WarpReport i czekanie */
 
 #endif

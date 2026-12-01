@@ -76,10 +76,13 @@ F10 zatrzymuje gre i zapisuje szuflade user/bugNNN w szufladzie gry:
 bugNNN.txt (wersja, Twoja Amiga, ustawienia, stan gry), bugNNN-screen.bmp
 (obraz) i bugNNN.bin (stan konsoli).
 
-Gdy dziala TCP/IP, otwiera sie okno: Twoj e-mail (nieobowiazkowy, zapamietany)
-i opis, co sie stalo (do 1000 znakow). Return wysyla zgloszenie na serwer gier,
-Esc zamyka okno bez wysylania. Wysylane sa: e-mail, opis, krotki opis Twojej
-Amigi i trzy pliki. Bez TCP/IP pliki sa tylko zapisywane - wyslij je e-mailem.
+Potem na wierzch wychodzi Workbench z oknem zgloszenia (program WarpReport
+w szufladzie gry, ten sam we wszystkich portach z Mega Drive): Twoj e-mail
+(nieobowiazkowy, zapamietany dla wszystkich gier) i opis, co sie stalo (do 1000
+znakow). Wyslij wysyla na serwer gier e-mail, opis, krotki opis Twojej Amigi
+i trzy pliki; wynik (numer zgloszenia) pokazuje okienko. Wyjdz zamyka okno bez
+wysylania. Po zamknieciu okna gra wraca na ekran i gra sie dalej. Bez TCP/IP
+pliki sa tylko zapisane - wyslij je e-mailem.
 
 
 LICENCJA

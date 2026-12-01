@@ -822,7 +822,7 @@ static int menu_main_now(void)
 static ULONG g_dbg_joy_n = 0, g_dbg_red_n = 0, g_dbg_mis_n = 0, g_dbg_menu_n = 0, g_dbg_type = 0;
 
 /* stan okienka zgłoszenia F10 (pełna obsługa niżej, przy tick_frame) */
-enum { BUG_NONE = 0, BUG_EDIT, BUG_SEND, BUG_DONE };
+enum { BUG_NONE = 0, BUG_WAIT, BUG_DONE };   /* WAIT: okno WarpReport otwarte na Workbenchu */
 static volatile int g_bug = BUG_NONE;
 static int g_bug_close_req = 0;            /* joystick zamyka okienko wyniku */
 
@@ -1122,8 +1122,9 @@ static void esc_box(uint8_t *fb, const ULONG *pal)
    F10 zatrzymuje grę i zapisuje w <katalog gry>/user/bugNNN/: bugNNN.txt (wersja,
    Amiga, ustawienia, stan gry, opis gracza), bugNNN-screen.bmp (klatka 8 bit)
    i bugNNN.bin (stan maszyny: RAM gry, VRAM, CRAM, VSRAM, rejestry VDP, RAM Z80).
-   Gdy działa TCP/IP: okienko w grze (e-mail, opis do 1000 znaków), Return =
-   wysłanie na serwer gier (report.c, osobny proces), Esc = bez wysyłania. */
+   Potem okno zgłoszenia na Workbenchu: wspólny program WarpReport z szuflady gry
+   (MegaDrive_REPORT.md, 1.12.2026; e-mail, opis, wysyłka plików na serwer gier),
+   gra w pauzie czeka na jego koniec (report.c). */
 static void nlog(const char *fmt, ...);
 #include "../version.h"
 static const char us_vers[] __attribute__((used)) = "$VER: UrbanStrikeNative " US_VERSION " (" US_DATE ")";
@@ -1132,8 +1133,8 @@ static char g_report_host[64] = "83.12.152.135";
 static int  g_report_port = 6810;
 static int  g_bug_mission = 0;              /* czy w misji w chwili F10 */
 static ULONG g_bug_tick = 0;
-static int  g_bug_was_paused = 0, g_bug_field = 1, g_bug_n = 0, g_bug_net = 0;
-static char g_bug_email[81] = "", g_bug_text[1001] = "", g_bug_msg[96] = "", g_bug_msg2[64] = "";
+static int  g_bug_was_paused = 0, g_bug_n = 0;
+static char g_bug_text[8] = "", g_bug_msg[96] = "", g_bug_msg2[64] = "";
 static char g_bug_file[3][300];
 static const char *const g_ctl_name[5] = { "keyboard", "joystick 1 button", "joystick 2 buttons (gun + hellfire/hydra)",
                                            "joystick 2 buttons (fire + change)", "CD32 pad" };
@@ -1231,15 +1232,19 @@ static void bug_save_txt(void)
         US_VERSION, g_bug_n, mach, md.ntsc ? "NTSC 60 Hz" : "PAL 50 Hz",
         snd_rotor_set == 10 ? "real" : "MD", (unsigned long)g_bug_tick, (unsigned long)camp,
         g_bug_mission ? "yes" : "no", g_weapon,
-        (unsigned long)g_wait_ret, g_bug_text[0] ? g_bug_text : "(not written)");
+        (unsigned long)g_wait_ret, "(written in WarpReport: see the text of the report)");
     bug_write(g_bug_file[0], t, n > 0 ? (ULONG)n : 0);
 }
 
-static void bug_prefs_path(char *b, int n) { snprintf(b, n, "%suser/report.prefs", g_gamedir); }
+/* Okno zgłoszenia to wspólny program WarpReport w szufladzie gry (MegaDrive_REPORT.md):
+   pauza, pliki, Workbench na wierzch, WarpReport (osobny proces, report.c), po jego
+   końcu ekran gry na wierzch i koniec pauzy. */
+static struct Window *g_bug_win = NULL;
 
 static void bug_start(void)
 {
     char dir[300], p[300];
+    static char cmd[1024];
     if (g_bug != BUG_NONE) return;
     if (g_esc_ask) esc_cancel();
     g_bug_mission = g_mission_tick && g_tick_count - g_mission_tick <= 25;
@@ -1261,24 +1266,22 @@ static void bug_start(void)
     int ok = bug_save_bmp(g_bug_file[1], g_indexed, g_pal) & bug_save_bin(g_bug_file[2]);
     bug_save_txt();
     nlog("[bug] F10: %s (%s)\n", p, ok ? "zapisane" : "BŁĄD zapisu");
-    g_bug_net = us_report_network();
-    if (g_bug_net && ok) {
-        BPTR f;                                                 /* zapamiętany e-mail */
-        bug_prefs_path(p, sizeof p);
-        g_bug_email[0] = 0;
-        if ((f = Open((STRPTR)p, MODE_OLDFILE))) {
-            LONG r = Read(f, g_bug_email, sizeof g_bug_email - 1);
-            g_bug_email[r > 0 ? r : 0] = 0;
-            for (char *c = g_bug_email; *c; c++) if (*c == '\n' || *c == '\r') { *c = 0; break; }
-            Close(f);
+    snprintf(dir, sizeof dir, "%sWarpReport", g_gamedir);
+    BPTR l = Lock((STRPTR)dir, ACCESS_READ);
+    if (l) UnLock(l);
+    if (l) {
+        snprintf(cmd, sizeof cmd, "\"%s\" GAME=\"Urban Strike\" VERSION=UrbanStrike-%s KIND=F10 SERVER=%s:%d FILE \"%s\" \"%s\" \"%s\"",
+                 dir, US_VERSION, g_report_host, g_report_port, g_bug_file[0], g_bug_file[1], g_bug_file[2]);
+        if (us_report_run(cmd)) {
+            g_bug = BUG_WAIT;
+            if (g_screen) WBenchToFront();
+            nlog("[bug] %s\n", cmd);
+            return;
         }
-        g_bug_field = 1;                                        /* od razu opis */
-        g_bug = BUG_EDIT;
-    } else {
-        snprintf(g_bug_msg, sizeof g_bug_msg, ok ? "SAVED AS USER/BUG%03d." : "COULD NOT SAVE USER/BUG%03d!", g_bug_n);
-        snprintf(g_bug_msg2, sizeof g_bug_msg2, ok ? "NO TCP/IP: SEND THE FILES BY E-MAIL." : "");
-        g_bug = BUG_DONE;
     }
+    snprintf(g_bug_msg, sizeof g_bug_msg, ok ? "SAVED AS USER/BUG%03d." : "COULD NOT SAVE USER/BUG%03d!", g_bug_n);
+    snprintf(g_bug_msg2, sizeof g_bug_msg2, "NO WARPREPORT: SEND THE FILES BY E-MAIL.");
+    g_bug = BUG_DONE;
 }
 
 static void bug_close(void)
@@ -1287,49 +1290,11 @@ static void bug_close(void)
     g_paused = g_bug_was_paused; snd_paused = g_paused;
 }
 
-static void bug_send(void)
-{
-    char p[300], mach[200], ver[24];
-    bug_save_txt();                                             /* z opisem gracza */
-    bug_prefs_path(p, sizeof p);
-    bug_write(p, g_bug_email, strlen(g_bug_email));
-    bug_machine(mach, sizeof mach);
-    snprintf(ver, sizeof ver, "UrbanStrike-%s", US_VERSION);
-    const char *files[3] = { g_bug_file[0], g_bug_file[1], g_bug_file[2] };
-    if (us_report_send(g_report_host, g_report_port, ver, g_bug_email, g_bug_text, mach, files, 3)) {
-        g_bug = BUG_SEND;
-        nlog("[bug] wysyłka bug%03d na %s:%d\n", g_bug_n, g_report_host, g_report_port);
-    } else {
-        snprintf(g_bug_msg, sizeof g_bug_msg, "COULD NOT START SENDING.");
-        snprintf(g_bug_msg2, sizeof g_bug_msg2, "THE FILES ARE IN USER/BUG%03d.", g_bug_n);
-        g_bug = BUG_DONE;
-    }
-}
-
 static void bug_key(UWORD code, UWORD qual)
 {
-    int key = code & 0x7F;
+    (void)qual;
     if (code & 0x80) return;
-    if (g_bug == BUG_DONE) { bug_close(); return; }
-    if (g_bug != BUG_EDIT) return;
-    if (key == 0x45) { bug_save_txt(); bug_close(); return; }  /* Esc: bez wysyłania */
-    if (key == 0x42) { g_bug_field ^= 1; return; }             /* Tab */
-    if (key == 0x44 || key == 0x43) { bug_send(); return; }    /* Return / Enter */
-    char *s = g_bug_field ? g_bug_text : g_bug_email;
-    int max = g_bug_field ? 1000 : 80, len = strlen(s);
-    if (key == 0x41) { if (len) s[len - 1] = 0; return; }      /* Backspace */
-    struct InputEvent ie;
-    char buf[8];
-    memset(&ie, 0, sizeof ie);
-    ie.ie_Class = IECLASS_RAWKEY; ie.ie_Code = code; ie.ie_Qualifier = qual;
-    LONG n = KeymapBase ? MapRawKey(&ie, (STRPTR)buf, sizeof buf, NULL) : 0;
-    for (LONG i = 0; i < n && len < max; i++) {
-        unsigned char c = (unsigned char)buf[i];
-        if (c < 32 || c > 126) continue;                        /* czcionka: ASCII */
-        if (!g_bug_field && !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-                              c == '@' || c == '.' || c == '_' || c == '-' || c == '+')) continue;
-        s[len++] = (char)c; s[len] = 0;
-    }
+    if (g_bug == BUG_DONE) bug_close();                         /* okienko wyniku: każdy klawisz */
 }
 
 static void f57_str(uint8_t *fb, int x0, int y0, const char *t, int n, int col)
@@ -1349,74 +1314,48 @@ static void bug_box(uint8_t *fb, const ULONG *pal)
     int hi, lo;
     char t[64];
     overlay_pens(pal, &hi, &lo);
-    const int X0 = 6, Y0 = 20, W = 308, H = 192;
+    const int X0 = 6, Y0 = 60, W = 308, H = 90;
     for (int y = 0; y < H; y++)
         for (int x = 0; x < W; x++)
             fb[(Y0 + y) * 320 + X0 + x] = (uint8_t)((y == 0 || y == H - 1 || x == 0 || x == W - 1) ? hi : lo);
     snprintf(t, sizeof t, "BUG REPORT BUG%03d - URBAN STRIKE %s", g_bug_n, US_VERSION);
     f57_str(fb, X0 + 6, Y0 + 6, t, 50, hi);
-    if (g_bug == BUG_EDIT) {
-        int blink = (g_tick_count / 20) & 1;
-        f57_str(fb, X0 + 6, Y0 + 22, "YOUR E-MAIL (OPTIONAL):", 50, hi);
-        int el = strlen(g_bug_email), es = el > 48 ? el - 48 : 0;
-        f57_str(fb, X0 + 6, Y0 + 32, g_bug_email + es, 48, hi);
-        if (g_bug_field == 0 && blink) f57_str(fb, X0 + 6 + (el - es) * 6, Y0 + 32, "_", 1, hi);
-        if (g_bug_field == 0) f57_str(fb, X0, Y0 + 32, ">", 1, hi);
-        snprintf(t, sizeof t, "WHAT HAPPENED? (%d / 1000)", (int)strlen(g_bug_text));
-        f57_str(fb, X0 + 6, Y0 + 48, t, 50, hi);
-        if (g_bug_field == 1) f57_str(fb, X0, Y0 + 58, ">", 1, hi);
-        /* zawijanie między słowami po 49 znaków, widać ostatnie 11 wierszy */
-        static short ls[40], ll[40];
-        int nl = 0, pos = 0, tl = strlen(g_bug_text);
-        while (nl < 40) {
-            int rem = tl - pos, len = rem > 49 ? 49 : rem;
-            if (rem > 49) { int k = len; while (k > 0 && g_bug_text[pos + k] != ' ') k--; if (k > 0) len = k; }
-            ls[nl] = pos; ll[nl] = len; nl++;
-            pos += len;
-            while (pos < tl && g_bug_text[pos] == ' ' && rem > 49) pos++;
-            if (pos >= tl) break;
-        }
-        int first = nl > 11 ? nl - 11 : 0;
-        for (int i = first; i < nl; i++) f57_str(fb, X0 + 6, Y0 + 58 + (i - first) * 10, g_bug_text + ls[i], ll[i], hi);
-        if (g_bug_field == 1 && blink) {
-            int i = nl - 1;
-            f57_str(fb, X0 + 6 + ll[i] * 6 + (ll[i] == 49 ? -6 : 0), Y0 + 58 + (i - first) * 10, "_", 1, hi);
-        }
-        f57_str(fb, X0 + 6, Y0 + H - 12, "RETURN: SEND  TAB: E-MAIL/TEXT  ESC: CANCEL", 50, hi);
-    } else if (g_bug == BUG_SEND) {
-        f57_str(fb, X0 + 6, Y0 + 80, "SENDING THE REPORT TO THE GAME SERVER...", 50, hi);
+    if (g_bug == BUG_WAIT) {
+        f57_str(fb, X0 + 6, Y0 + 34, "THE REPORT WINDOW IS OPEN ON THE WORKBENCH.", 50, hi);
+        f57_str(fb, X0 + 6, Y0 + 46, "THE GAME GOES ON WHEN IT IS CLOSED.", 50, hi);
     } else {
-        f57_str(fb, X0 + 6, Y0 + 70, g_bug_msg, 50, hi);
-        f57_str(fb, X0 + 6, Y0 + 82, g_bug_msg2, 50, hi);
+        f57_str(fb, X0 + 6, Y0 + 34, g_bug_msg, 50, hi);
+        f57_str(fb, X0 + 6, Y0 + 46, g_bug_msg2, 50, hi);
         f57_str(fb, X0 + 6, Y0 + H - 12, "PRESS ANY KEY TO GO ON PLAYING.", 50, hi);
     }
 }
 
 static void bug_poll(void)
 {
-    char r[64];
-    int ok;
-    if (g_bug != BUG_SEND || !us_report_result(r, sizeof r, &ok)) return;
-    if (ok) {
-        snprintf(g_bug_msg, sizeof g_bug_msg, "REPORT NO. %s SENT. THANK YOU!", r);
-        g_bug_msg2[0] = 0;
-    } else {
-        snprintf(g_bug_msg, sizeof g_bug_msg, "NOT SENT: %.50s", r);
-        snprintf(g_bug_msg2, sizeof g_bug_msg2, "THE FILES ARE IN USER/BUG%03d.", g_bug_n);
+    long rc;
+    if (g_bug != BUG_WAIT || !us_report_result(&rc)) return;
+    nlog("[bug] WarpReport rc %ld\n", rc);
+    if (g_screen) ScreenToFront(g_screen);
+    if (g_bug_win) ActivateWindow(g_bug_win);
+    if (rc < 0) {                                               /* nie dało się uruchomić */
+        snprintf(g_bug_msg, sizeof g_bug_msg, "SAVED AS USER/BUG%03d.", g_bug_n);
+        snprintf(g_bug_msg2, sizeof g_bug_msg2, "COULD NOT RUN WARPREPORT.");
+        g_bug = BUG_DONE;
+        return;
     }
-    nlog("[bug] wynik wysyłki: %s %s\n", ok ? "OK nr" : "BŁĄD", r);
-    g_bug = BUG_DONE;
+    bug_close();                                                /* wysłane, wyjście albo błąd: dalej gra */
 }
 
 static void tick_frame(struct Window *w, uint8_t *pad)
 {
     struct IntuiMessage *msg;
+    g_bug_win = w;
     while ((msg = (struct IntuiMessage *)GetMsg(w->UserPort))) {
         ULONG cls = msg->Class; UWORD code = msg->Code, qual = msg->Qualifier;
         ReplyMsg((struct Message *)msg);
         if (cls == IDCMP_CLOSEWINDOW) g_user_quit = 1;
         if (cls == IDCMP_RAWKEY) {
-            if (g_bug != BUG_NONE) bug_key(code, qual);            /* okienko zgłoszenia ma klawisze */
+            if (g_bug != BUG_NONE) bug_key(code, qual);            /* zgłoszenie: gra nie dostaje klawiszy */
             else if (code == 0x59) bug_start();                     /* F10 */
             else input_key(code, pad);
         }
@@ -2276,7 +2215,7 @@ int main(int argc, char **argv)
     if (snd_rotor_set == 10 && !rotorvol_given) snd_rotor_vol = 100;   /* nagranie ma już właściwy poziom */
     input_build_keymap();
     g_weapon = weapon_default();
-    KeymapBase = OpenLibrary("keymap.library", 37);        /* znaki w okienku zgłoszenia (F10) */
+    KeymapBase = OpenLibrary("keymap.library", 37);
     {   /* katalog gry: user/bugNNN dla F10 (pełna ścieżka – proces tykacza nie ma PROGDIR:) */
         BPTR pd = GetProgramDir();
         if (!pd || !NameFromLock(pd, (STRPTR)g_gamedir, sizeof g_gamedir - 2)) strcpy(g_gamedir, "PROGDIR:");

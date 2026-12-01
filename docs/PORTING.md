@@ -579,6 +579,30 @@ Wzorzec: Contra `45d453c`, `abc7dd5` (to samo w RoboCop vs Terminator `bf38b8a`)
   (0.2 do `private/old/`), `find_rom_bytes` 0 plików z bajtami ROM-u. Bez testu na Amidze (Amiga 1 zajęta przez
   RoboCopa, Amiga 2 niedostępna z PC).
 
+## Zgłoszenia przez wspólny WarpReport (1.12.2026, decyzja użytkownika, `MegaDrive_REPORT.md`)
+
+- Okno zgłoszenia w grze (e-mail, opis, wysyłka z gry) zastąpione wspólnym programem
+  `C:\Workprojects\AmigaGAMES\MegaDrive_common\WarpReport\` (README tam; na bazie okna „Napisz do autora”
+  WARP HUB 0.23 + wysyłka plików z dawnego `report.c`). Te same wywołanie i program w RoboCopie i Contrze.
+- F10: pauza, pliki `user/bugNNN/` jak dotąd, `WBenchToFront()` (ekran RTG), proces „Urban Strike report”
+  woła `SystemTags("\"<szuflada gry>WarpReport\" GAME=\"Urban Strike\" VERSION=UrbanStrike-<v> KIND=F10
+  SERVER=<REPORTSERVER> FILE <txt> <bmp> <bin>")` synchronicznie; tykacz w tym czasie chodzi w pauzie
+  (okienko „THE REPORT WINDOW IS OPEN ON THE WORKBENCH”). Koniec WarpReport (każdy kod) → `ScreenToFront`,
+  `ActivateWindow`, koniec pauzy. Brak `WarpReport` w szufladzie → okienko „SAVED AS USER/BUGNNN”.
+  Wyjście z gry przy otwartym oknie: Ctrl-C do procesu CLI `WarpReport` i czekanie (do 10 s).
+- `report.c` to teraz tylko uruchamianie (bez gniazd); edytor tekstu w grze usunięty.
+- Skrypt wydania kopiuje `WarpReport` do szuflady gry (bit E w ZIP-ie, `make_zip.py`); opisy dla graczy
+  PL/EN i README opisują okno na Workbenchu.
+- **Test na Amidze 2** (A4000 + Warp 7060, AmigaOS 3.2.2.1, 1.12.2026, gra z `RAM:UST`, ekran RTG 8-bit):
+  F10 → pliki `bug001` → Workbench na wierzch, okno „Urban Strike: report a bug” z listą trzech plików
+  (zrzut). Ctrl-C do WarpReport (rc 5) → ekran gry na wierzch, gra chodzi dalej. Drugie F10 i Ctrl-C do gry
+  przy otwartym oknie → okno i gra zamknięte, w `Status` nic nie zostaje. Wysyłka plików `bug001` trybem
+  `SEND TEXT="TEST Urban Strike"` → **REPORTED 35**. `Avail FLUSH` przed grą i po (po usunięciu plików
+  testowych z RAM:): Chip i Fast **0 B różnicy**.
+  Nie sprawdzone (AmiAgent nie ma myszy): przyciski Wyślij / Wyjdź i pisanie w oknie; Esc nie zamyka okna,
+  gdy pole tekstowe jest aktywne. WinUAE (OS 3.2): string.gadget 41.16 – stąd wymagana wersja 41 (było 44,
+  okno się nie otwierało; teraz przy braku klasy requester z jej nazwą).
+
 ## Znane różnice względem oryginału
 
 Jeszcze żadne – gra nie uruchomiona.

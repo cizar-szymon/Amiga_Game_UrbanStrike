@@ -5,6 +5,11 @@ Zgloszenie bledu: F10 w grze (z TCP/IP zgloszenie idzie na serwer gier; bez
 niego wyslij pliki z user/bugNNN). Zawsze podaj numer wydania (w Shellu:
 Version "Urban Strike").
 
+0.4 (01.12.2026)
+- Zgloszenie bledu (F10) w oknie na Workbenchu: Twoj e-mail (zapamietany)
+  i opis, co sie stalo; Wyslij wysyla je z plikami gry na serwer gier.
+  Po zamknieciu okna gra wraca na ekran i gra sie dalej.
+
 0.3 (01.12.2026)
 - Poprawki obrazu na Amidze: napisy w menu i sprite'y w kolorach
   zgodnych z oryginalem, takze w pojedynczych pikselach.

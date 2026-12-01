@@ -16,7 +16,7 @@ import argparse
 import os
 import zipfile
 
-EXECUTABLES = {"Urban Strike", "UrbanStrikeNative"}
+EXECUTABLES = {"Urban Strike", "UrbanStrikeNative", "WarpReport"}
 
 
 def put(z, path, arcname):

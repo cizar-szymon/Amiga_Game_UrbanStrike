@@ -77,11 +77,14 @@ F10 stops the game and saves the drawer user/bugNNN in the game drawer:
 bugNNN.txt (version, your Amiga, settings, the state of the game),
 bugNNN-screen.bmp (the picture) and bugNNN.bin (the state of the console).
 
-With TCP/IP running, a window opens: your e-mail (optional, remembered) and
-what happened (up to 1000 letters). Return sends the report to the game
-server, Esc closes the window without sending. Sent are: your e-mail, your
-text, a short description of your Amiga and the three files. Without TCP/IP
-the files are only saved - send them by e-mail.
+Then the Workbench comes to the front with the report window (the program
+WarpReport in the game drawer, the same in all the Mega Drive ports): your
+e-mail (optional, remembered for all games) and what happened (up to 1000
+letters). Send sends your e-mail, your text, a short description of your Amiga
+and the three files to the game server; a requester shows the result (the
+number of the report). Exit closes the window without sending. When the window
+is closed, the game comes back to the front and goes on. Without TCP/IP the
+files are only saved - send them by e-mail.
 
 
 LICENCE

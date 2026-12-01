@@ -6,6 +6,7 @@
 #   releases/amiga/UrbanStrike/              to samo rozpakowane (w gicie, bajt w bajt jak ZIP):
 #       Urban Strike, Urban Strike.info      okno startowe (główny program, $VER) i jego ikona
 #       UrbanStrikeNative                    gra
+#       WarpReport                           okno zgłoszenia błędu (F10), MegaDrive_common/WarpReport
 #       sounds/                              nagrania dźwięków gry (za zgodą autora, decyzja
 #                                            użytkownika 30.11.2026) i wirnik z filmu autora portu
 #       rom/ReadMe.txt                       pusta szuflada na ROM gracza
@@ -24,12 +25,14 @@ R=releases/amiga
 D=docs/release/amiga
 L=port/amiga/launcher/build/UrbanStrike
 N=port/amiga/native/build/UrbanStrikeNative
+WR=../MegaDrive_common/WarpReport/build/WarpReport   # okno zgłoszeń wspólne dla portów z Mega Drive (sh build.sh tam)
 SND=private/sounds/amiga
 ROM=private/rom/urbanstrike.md
 
 has() { python -c "import sys; sys.exit(0 if sys.argv[2].encode('latin-1') in open(sys.argv[1], 'rb').read() else 1)" "$@"; }
 has "$L" "\$VER: $G $V (" || { echo "$L is not $V: port/amiga/launcher/build.ps1 first" >&2; exit 1; }
 has "$N" "\$VER: UrbanStrikeNative $V (" || { echo "$N is not $V: port/amiga/native/build.ps1 first" >&2; exit 1; }
+[ -f "$WR" ] && has "$WR" "\$VER: WarpReport " || { echo "$WR missing: sh ../MegaDrive_common/WarpReport/build.sh first" >&2; exit 1; }
 [ -f "$SND/index.txt" ] || { echo "$SND/index.txt missing" >&2; exit 1; }
 
 # drzewo publiczne od nowa
@@ -38,6 +41,7 @@ mkdir -p "$R/$G/doc" "$R/$G/rom" "$R/$G/sounds"
 cp "$L" "$R/$G/Urban Strike"
 cp port/amiga/launcher/UrbanStrike.info "$R/$G/Urban Strike.info"
 cp "$N" "$R/$G/UrbanStrikeNative"
+cp "$WR" "$R/$G/WarpReport"
 cp "$SND"/index.txt "$SND"/*.snd "$R/$G/sounds/"
 cp "$D/rom_ReadMe.txt" "$R/$G/rom/ReadMe.txt"
 cp "$D/Install.txt" "$D/$G.txt" "$D/${G}_en.txt" "$D/${G}_release.txt" "$D/${G}_release_en.txt" "$R/$G/doc/"

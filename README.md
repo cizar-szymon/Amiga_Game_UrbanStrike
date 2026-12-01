@@ -18,8 +18,9 @@ the European console) or 60 Hz (like the US one), following the screen mode.
 - joystick play: fire as Start in the menus, a selection dash in the main menu, the weapon of
   each button shown in the corner during missions
 - weapons A = Gun, B = Hydra, C = Hellfire; Esc asks before quitting, P pauses
-- **bug reports from the game**: F10 saves a picture and the state of the game and, with
-  TCP/IP, sends them with your description to the game server
+- **bug reports from the game**: F10 saves a picture and the state of the game and opens
+  the report window on the Workbench (WarpReport, common to the Mega Drive ports), which
+  sends them with your description to the game server
 
 ## Play it
 

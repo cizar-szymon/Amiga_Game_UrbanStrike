@@ -5,6 +5,11 @@ Reporting a bug: press F10 in the game (with TCP/IP the report goes to the
 game server; without it, send the files from user/bugNNN). Always give the
 release number (in the Shell: Version "Urban Strike").
 
+0.4 (01.12.2026)
+- Bug report (F10) in a window on the Workbench: your e-mail (remembered)
+  and what happened; Send sends them with the game files to the game server.
+  When the window is closed, the game comes back to the front and goes on.
+
 0.3 (01.12.2026)
 - Picture fixes on the Amiga: the menu texts and the sprites have the
   colours of the original, down to single pixels.
