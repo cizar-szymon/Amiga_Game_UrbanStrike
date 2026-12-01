@@ -1,7 +1,7 @@
 # Okno startowe Urban Strike (projekt, 30.11.2026)
 
 Okno na Workbenchu otwierane przed grą. Gracz wybiera dźwięk i sterowanie, „Graj” uruchamia grę
-z odpowiednimi opcjami, „Zapisz” zapisuje ustawienia (plik obok gry, `UrbanStrike.prefs`, tekst).
+z odpowiednimi opcjami (asynchronicznie; okno startowe od razu się zamyka – użytkownik 1.12.2026), „Zapisz” zapisuje ustawienia (plik obok gry, `UrbanStrike.prefs`, tekst).
 Makieta: `docs/launcher_makieta.png` (lewa: klawiatura, prawa: joystick z 1 przyciskiem).
 
 Obraz nie jest wyborem: zawsze AUTO (ekran 50 Hz → PAL, 60 Hz → NTSC, synchronizacja z odświeżaniem).

@@ -1,0 +1,41 @@
+Urban Strike für den Amiga - Versionen
+========================================
+
+Fehler melden: im Spiel F10 drücken (mit TCP/IP geht die Meldung an den
+Spieleserver; ohne TCP/IP die Dateien aus user/bugNNN schicken). Immer die
+Versionsnummer angeben (in der Shell: Version "Urban Strike").
+
+0.5 (01.12.2026)
+- Spielen im Einstellungsfenster speichert die Einstellungen, startet das
+  Spiel und schließt das Fenster.
+
+0.4 (01.12.2026)
+- Fehlermeldung (F10) in einem Fenster auf der Workbench: deine E-Mail
+  (wird gemerkt) und was passiert ist; Senden schickt beides mit den
+  Spieldateien an den Spieleserver. Nach dem Schließen des Fensters kommt
+  das Spiel wieder nach vorn und läuft weiter.
+
+0.3 (01.12.2026)
+- Bild auf dem Amiga: die Menütexte und die Sprites haben die Farben des
+  Originals, bis auf einzelne Pixel.
+
+0.2 (30.11.2026)
+- Esc: in einer Mission fragt es und geht zurück ins Hauptmenü (Kampagne
+  und Kopilot bleiben gewählt); in den Optionen, bei Kampagne und Kopilot
+  geht es zurück ins Hauptmenü; im Hauptmenü fragt es und beendet das Spiel.
+- Tastatur in den Menüs wie ein Joystick: die Pfeiltasten bewegen den Strich
+  im Hauptmenü, Leertaste wählt; sonst wirkt die Leertaste wie Start.
+- Die Texte der Waffenanzeige und der Fenster sind schwarz-weiß, auf jedem
+  Bildschirm gut lesbar.
+
+0.1 (30.11.2026) - erste Version
+- Das originale Mega-Drive-Spiel läuft direkt auf dem 68060 einer
+  Warp-Karte, volle Geschwindigkeit, jedes Bild, auf einem RTG-Bildschirm
+  (50 Hz = PAL, 60 Hz = NTSC).
+- Einstellungsfenster: Ton über Paula oder AHI, echter Hubschrauberton,
+  Tastatur (Tasten änderbar), Joystick mit 1 oder 2 Knöpfen, CD32-Pad.
+- Joystick: in den Menüs Feuer als Start und ein Strich im Hauptmenü, die
+  Waffe jedes Knopfes in der Ecke während der Missionen.
+- Waffen: A = Gun, B = Hydra, C = Hellfire; jede Mission beginnt mit der Gun.
+- Esc fragt vor dem Beenden; P pausiert.
+- F10: Fehlermeldung mit Bild und Spielstand, an den Spieleserver geschickt.

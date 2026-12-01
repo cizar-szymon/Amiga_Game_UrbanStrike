@@ -602,6 +602,28 @@ Wzorzec: Contra `45d453c`, `abc7dd5` (to samo w RoboCop vs Terminator `bf38b8a`)
   Nie sprawdzone (AmiAgent nie ma myszy): przyciski Wyślij / Wyjdź i pisanie w oknie; Esc nie zamyka okna,
   gdy pole tekstowe jest aktywne. WinUAE (OS 3.2): string.gadget 41.16 – stąd wymagana wersja 41 (było 44,
   okno się nie otwierało; teraz przy braku klasy requester z jej nazwą).
+- **Powrót ekranu gry po wysłaniu (Amiga 2, 1.12.2026, sprawdzenie po zgłoszeniu z RoboCopa):** ekran CLUT,
+  F10 z opcją testową `REPORTTEST=<tekst>` (gra dopisuje do WarpReport `AUTOSEND TEXT=…`: okno otwiera się
+  i od razu „klika” Wyślij) → requester „Thank you, the report is sent (number 41)” → Return → okno zamknięte,
+  rc 0, z przodu ekran gry (titles, zrzut 320×224, obraz się zmienia). Błąd RoboCopa (warunek `WBENCHSCREEN`
+  w `Flags`, tylko `WindowToFront`) tu nie występuje: `bug_poll` woła `ScreenToFront(g_screen)` bez warunku.
+  `Avail FLUSH` przed i po: 0 B różnicy.
+
+## Okno startowe zamyka się po „Graj” (1.12.2026, decyzja użytkownika dla wszystkich portów Mega Drive)
+
+- Zmienia decyzję z 30.11.2026 (okno czekało w czasie gry z zajętym wskaźnikiem i wracało po grze).
+  Teraz `run_game()` w `port/amiga/launcher/launcher.c` uruchamia `UrbanStrikeNative` przez
+  `SystemTags(…, SYS_Asynch TRUE)` z osobnymi uchwytami `NIL:` na wejście i wyjście (zamyka je system po
+  końcu gry), a launcher po udanym starcie kończy pracę. Brak ROM-u albo nieudany start (rc −1): requester,
+  okno zostaje.
+- Test bez myszy: `SetEnv UrbanStrikeAutoPlay 1` – launcher od razu robi „Graj” (bez zapisu ustawień).
+- **Amiga 2** (A4000 + Warp 7060, OS 3.2.2.1): start launchera jak z ikony (`WBStart`), Play → `titles`:
+  ekran gry z przodu, na Workbenchu brak okna launchera; w `Status` tylko proces gry. Po Ctrl-C do gry
+  i usunięciu logu `RAM:urbanstrike_native.log`: `Avail FLUSH` **0 B różnicy** (dwa cykle).
+  WinUAE pominięte (na PC działała pozostawiona instancja RoboCopa, konflikt AmiAgenta).
+  Nie sprawdzone: kliknięcie Play myszą, requester braku ROM-u.
+- **Wydanie 0.5 (1.12.2026):** z tą zmianą, `REPORTTEST` w grze i WarpReport z `AUTOSEND`; historia wydań
+  także po niemiecku (`UrbanStrike_release_de.txt`, bez ikony – nazwa z `.info` ma 31 znaków).
 
 ## Znane różnice względem oryginału
 

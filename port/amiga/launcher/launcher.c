@@ -3,7 +3,7 @@
  * Okno na Workbenchu: dźwięk (Paula/AHI, prawdziwy śmigłowiec), sterowanie
  * (klawiatura z własnym układem, joystick 1/2 przyciski, pad CD32). „Graj”
  * zapisuje ustawienia (PROGDIR:UrbanStrike.prefs) i uruchamia
- * PROGDIR:UrbanStrikeNative z opcjami; po zakończeniu gry okno wraca.
+ * PROGDIR:UrbanStrikeNative z opcjami asynchronicznie i kończy pracę (użytkownik 1.12.2026).
  * Język według systemu (locale.library): polski bez znaków diakrytycznych
  * (czcionki Workbencha mają Latin-1, jak w WARP HUB), inaczej angielski.
  */
@@ -21,6 +21,7 @@
 #include <proto/gadtools.h>
 #include <proto/graphics.h>
 #include <proto/dos.h>
+#include <dos/var.h>
 #include <proto/locale.h>
 #include <libraries/lowlevel.h>
 #include <proto/lowlevel.h>
@@ -429,10 +430,15 @@ static int run_game(void)
              dir, rom, dir, P.ahi ? "AHI" : "PAULA", P.rotor_real ? "REAL" : "MD", ctl_opt[P.control],
              P.keys[0], P.keys[1], P.keys[2], P.keys[3], P.keys[4], P.keys[5], P.keys[6], P.keys[7], P.keys[8],
              P.keys[9], P.port ? 0 : 1, P.hud, P.pad[0], P.pad[1], P.pad[2], P.pad[3], P.pad[4]);
-    BPTR nil = Open("NIL:", MODE_NEWFILE);
-    LONG rc = SystemTags(cmd, SYS_Input, (ULONG)nil, SYS_Output, 0, NP_StackSize, 65536, TAG_DONE);
-    if (nil) Close(nil);
-    return rc != -1;
+    /* Gra startuje asynchronicznie, a okno startowe się zamyka (użytkownik 1.12.2026).
+       Osobne uchwyty NIL: na wejście i wyjście – przy SYS_Asynch zamyka je system,
+       gdy gra się skończy; tu tylko wtedy, gdy nie wystartowała. */
+    BPTR nin = Open("NIL:", MODE_OLDFILE), nout = Open("NIL:", MODE_NEWFILE);
+    if (!nin || !nout) { if (nin) Close(nin); if (nout) Close(nout); return 0; }
+    LONG rc = SystemTags(cmd, SYS_Input, (ULONG)nin, SYS_Output, (ULONG)nout, SYS_Asynch, TRUE,
+                         NP_StackSize, 65536, TAG_DONE);
+    if (rc == -1) { Close(nin); Close(nout); return 0; }
+    return 1;
 }
 
 int main(void)
@@ -455,6 +461,10 @@ int main(void)
     for (;;) {
         if (!open_window()) break;
         int done = 0, play = 0;
+        {   /* test bez myszy: zmienna ENV:UrbanStrikeAutoPlay = od razu „Graj” (bez zapisu ustawień) */
+            char ap[8];
+            if (GetVar((STRPTR)"UrbanStrikeAutoPlay", (STRPTR)ap, sizeof ap, GVF_GLOBAL_ONLY) > 0 && run_game() == 1) done = 1;
+        }
         while (!done) {
             /* Ctrl-C (AmiAgent stop, Break) zamyka okno jak gadżet zamknięcia */
             ULONG got = Wait((1UL << win->UserPort->mp_SigBit) | SIGBREAKF_CTRL_C);
@@ -525,15 +535,12 @@ int main(void)
                     }
                     else if (id == G_SAVE) prefs_save();
                     else if (id == G_PLAY) {
-                        /* Okno zostaje otwarte w czasie gry (użytkownik 30.11.2026:
-                           „program startowy się zamyka”); gra na własnym ekranie,
-                           okno czeka z zajętym wskaźnikiem i wraca po jej końcu. */
+                        /* Play: gra startuje asynchronicznie, a program startowy się
+                           zamyka (użytkownik 1.12.2026; wcześniej okno czekało w czasie
+                           gry z zajętym wskaźnikiem). Brak ROM-u albo gra nie ruszyła:
+                           requester, okno zostaje. */
                         prefs_save();
-                        SetWindowPointer(win, WA_BusyPointer, TRUE, TAG_DONE);
                         int ok = run_game();
-                        SetWindowPointer(win, TAG_DONE);
-                        struct IntuiMessage *mm;              /* kliknięcia z czasu gry – pominąć */
-                        while ((mm = GT_GetIMsg(win->UserPort))) GT_ReplyIMsg(mm);
                         waiting = -1; waiting_pad = 0;
                         if (ok != 1) {                        /* 0 nie ruszyła, 2 brak ROM-u */
                             struct EasyStruct es = { sizeof(struct EasyStruct), 0, (UBYTE *)"Urban Strike",
@@ -542,8 +549,7 @@ int main(void)
                             ActivateWindow(win);
                             break;                            /* gra nie ruszyła – okno zostaje */
                         }
-                        /* okno startowe kończy pracę razem z grą (użytkownik 30.11.2026) */
-                        done = 1;
+                        done = 1;                             /* gra ruszyła: koniec programu startowego */
                         break;
                     }
                     else if (id == G_QUIT) done = 1;

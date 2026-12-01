@@ -5,6 +5,10 @@ Reporting a bug: press F10 in the game (with TCP/IP the report goes to the
 game server; without it, send the files from user/bugNNN). Always give the
 release number (in the Shell: Version "Urban Strike").
 
+0.5 (01.12.2026)
+- Play in the settings window saves the settings, starts the game and
+  closes the window.
+
 0.4 (01.12.2026)
 - Bug report (F10) in a window on the Workbench: your e-mail (remembered)
   and what happened; Send sends them with the game files to the game server.

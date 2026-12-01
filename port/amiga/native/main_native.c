@@ -1131,6 +1131,7 @@ static const char us_vers[] __attribute__((used)) = "$VER: UrbanStrikeNative " U
 static char g_gamedir[256] = "";              /* katalog gry, z ':' lub '/' na końcu */
 static char g_report_host[64] = "83.12.152.135";
 static int  g_report_port = 6810;
+static char g_report_test[64] = "";         /* REPORTTEST=tekst: WarpReport od razu wysyła (AUTOSEND, testy) */
 static int  g_bug_mission = 0;              /* czy w misji w chwili F10 */
 static ULONG g_bug_tick = 0;
 static int  g_bug_was_paused = 0, g_bug_n = 0;
@@ -1272,6 +1273,10 @@ static void bug_start(void)
     if (l) {
         snprintf(cmd, sizeof cmd, "\"%s\" GAME=\"Urban Strike\" VERSION=UrbanStrike-%s KIND=F10 SERVER=%s:%d FILE \"%s\" \"%s\" \"%s\"",
                  dir, US_VERSION, g_report_host, g_report_port, g_bug_file[0], g_bug_file[1], g_bug_file[2]);
+        if (g_report_test[0]) {
+            size_t cl = strlen(cmd);
+            snprintf(cmd + cl, sizeof cmd - cl, " AUTOSEND TEXT=\"%s\"", g_report_test);
+        }
         if (us_report_run(cmd)) {
             g_bug = BUG_WAIT;
             if (g_screen) WBenchToFront();
@@ -2150,6 +2155,7 @@ int main(int argc, char **argv)
             char *c = strchr(g_report_host, ':');
             if (c) { *c = 0; g_report_port = atoi(c + 1); }
         }
+        if (strncmp(argv[i], "REPORTTEST=", 11) == 0) strncpy(g_report_test, argv[i] + 11, sizeof g_report_test - 1);
         if (strcmp(argv[i], "NODEAD") == 0)       g_us_no_dead = 1;
         if (strcmp(argv[i], "TRACEFAULT") == 0)   g_us_trace_each = 1;
         if (strcmp(argv[i], "NOVBLANK") == 0)     g_vb_enabled = 0;

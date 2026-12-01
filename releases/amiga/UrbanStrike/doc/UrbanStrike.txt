@@ -31,7 +31,7 @@ Kliknij dwa razy "Urban Strike". Otwiera sie okno ustawien:
 - Sterowanie: klawiatura (klawisze do zmiany), joystick 1-przyciskowy,
   joystick 2-przyciskowy (dwa rodzaje), pad CD32 (przyciski do zmiany).
 - "Pokazuj bron w rogu": przy joysticku bron pod kazdym przyciskiem.
-- Graj uruchamia gre i zapisuje ustawienia. Okno zamyka sie razem z gra.
+- Graj zapisuje ustawienia, uruchamia gre i zamyka okno.
 
 Obraz dopasowuje sie do ekranu: przy 50 Hz gra dziala jak konsola europejska
 (PAL), przy 60 Hz (HDMI) jak amerykanska (NTSC).

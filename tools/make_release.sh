@@ -44,12 +44,12 @@ cp "$N" "$R/$G/UrbanStrikeNative"
 cp "$WR" "$R/$G/WarpReport"
 cp "$SND"/index.txt "$SND"/*.snd "$R/$G/sounds/"
 cp "$D/rom_ReadMe.txt" "$R/$G/rom/ReadMe.txt"
-cp "$D/Install.txt" "$D/$G.txt" "$D/${G}_en.txt" "$D/${G}_release.txt" "$D/${G}_release_en.txt" "$R/$G/doc/"
+cp "$D/Install.txt" "$D/$G.txt" "$D/${G}_en.txt" "$D/${G}_release.txt" "$D/${G}_release_en.txt" "$D/${G}_release_de.txt" "$R/$G/doc/"
 cp COPYING "$R/$G/doc/COPYING"
 cp tools/release/icon/warp-drawer.info "$R/$G.info"
 python -W ignore::DeprecationWarning tools/make_doc_icon.py "$R/$G/doc.info" --frame tools/release/icon/drawer.png --crop 0 0 46 40 --transparent --drawer --window 430 230 --pos 230 12 >/dev/null
 # teksty z ikonami (MultiView); nazwa z .info najwyżej 30 znaków (FFS), dłuższe bez ikony
-for t in Install.txt:doc_i:72:10 $G.txt:doc_pl:72:80 ${G}_en.txt:doc_en:282:80 ${G}_release.txt:doc_pl:72:150 ${G}_release_en.txt:doc_en:282:150; do
+for t in Install.txt:doc_i:72:10 $G.txt:doc_pl:72:80 ${G}_en.txt:doc_en:282:80 ${G}_release.txt:doc_pl:72:150 ${G}_release_en.txt:doc_en:282:150 ${G}_release_de.txt:doc_en:282:220; do
 	IFS=: read -r f pic x y <<EOT
 $t
 EOT

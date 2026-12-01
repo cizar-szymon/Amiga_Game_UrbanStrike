@@ -31,8 +31,7 @@ Double-click "Urban Strike". The settings window opens:
 - Controls: keyboard (keys can be changed), joystick with 1 button, joystick
   with 2 buttons (two kinds), CD32 pad (its buttons can be changed).
 - "Show weapon in corner": with a joystick, the weapon of each fire button.
-- Play starts the game, the settings are saved. The window closes when the
-  game ends.
+- Play saves the settings, starts the game and closes the window.
 
 The picture follows the screen: on a 50 Hz screen the game runs like the
 European console (PAL), on a 60 Hz screen (HDMI) like the US one (NTSC).
