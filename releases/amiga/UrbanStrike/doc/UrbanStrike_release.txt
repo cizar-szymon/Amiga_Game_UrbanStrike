@@ -5,6 +5,10 @@ Zgloszenie bledu: F10 w grze (z TCP/IP zgloszenie idzie na serwer gier; bez
 niego wyslij pliki z user/bugNNN). Zawsze podaj numer wydania (w Shellu:
 Version "Urban Strike").
 
+0.3 (01.12.2026)
+- Poprawki obrazu na Amidze: napisy w menu i sprite'y w kolorach
+  zgodnych z oryginalem, takze w pojedynczych pikselach.
+
 0.2 (30.11.2026)
 - Esc: w misji pyta i wraca do menu glownego (wybrana kampania i pilot
   zostaja); w opcjach, kampanii i wyborze pilota wraca do menu glownego;

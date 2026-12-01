@@ -545,6 +545,40 @@ Cała reszta kodu dźwięku, Z80, tablic komend, slotu `$A00100-$A00105` – zni
 HAL słuchać będzie `D0 = $A (play_sfx)` i `D0 = $D (play_music)` jako najważniejsze
 komendy.
 
+## Poprawki `md/` z portu Contry (1.12.2026, koordynator WARP HUB)
+
+Wzorzec: Contra `45d453c`, `abc7dd5` (to samo w RoboCop vs Terminator `bf38b8a`).
+
+- **Maska przezroczystości 7-bitowa** w `cell_row_msk()` i `ac_merge8()` (`md/vdp_render.c`): dopisane
+  `| (v >> 6)` dla obu połówek. Na Amidze kolory 17–19 idą na pióra 64–66 (`md_render_index_lut`), a stara
+  maska liczyła tylko bity 0–5, więc piksel pióra 64 był nakładany OR-em na to, co pod spodem (np. 64 | 6 = 70,
+  zły kolor). Pióra 65 i 66 maska łapała przez bity 0–1.
+  Sprawdzenie na PC z LUT-em jak na Amidze (`US_LUT1719=1`) i `US_CHECK_RENDER=1`, 4500 klatek, skrypty
+  `tools/autopad/flight1.txt`, `foot1.txt`, `options.txt` (menu, ekran WATCHCOM, lot w misji 1):
+
+  | | flight1 | foot1 | options |
+  |---|---|---|---|
+  | stara maska | 103 018 różnych pikseli, od klatki 626 | 22 198, od 626 | 236 261, od 626 |
+  | nowa maska | **0** | **0** | **0** |
+
+  Klatka 626 to menu główne (napisy z kolorami 17–19 w sprite'ach: szybki 70, wzorcowy 64). **Błąd był więc
+  widoczny w Urban Strike na Amidze** (pojedyncze piksele napisów menu i sprite'ów w locie w złym kolorze).
+  Bez LUT-u (PC) zrzuty co 250 klatek przed i po: 0 różnych z 36.
+  Przy okazji poprawiony sam test: wzorcowy renderer daje plany jako surowe indeksy, ale sprite'y już przez
+  LUT (64–66), więc w `main.c` LUT dla wzorcowego tylko dla wartości < 64 (wersja z `& 63` z RoboCopa
+  zamieniała sprite'owe 64–66 na 0 i dawała fałszywe różnice w locie).
+- **Wypełnianie VRAM przez DMA (R23 tryb 2)** w `md/md.c`: flaga `s_fill_pending` w `vdp_control_write`,
+  wypełnienie po pierwszym zapisie do portu danych (kod VRAM), starszy bajt danych pod `addr ^ 1`, krok R15,
+  długość R19/R20 (0 = 65536), jak Genesis Plus GX. Licznik `md_dma_fills` (PC wypisuje `[dma]` na końcu),
+  `US_NOFILL=1` wyłącza. **Urban Strike tego wypełniania nie używa:** 0 w każdym przebiegu (3 × 4500 klatek:
+  menu, opcje, mapa, lot, etap 1). Obraz bez zmian. Etapów pieszo i dalszych kampanii licznik jeszcze nie widział.
+- Wersja Amigi (`port/amiga/native/build.ps1`) kompiluje się z obiema poprawkami. Na Amidze nie sprawdzone
+  (1.12.2026: Amiga 1 bez połączenia, Amiga 2 zajęta przez Contrę) – do sprawdzenia przy następnym wydaniu:
+  menu, napisy „CAMPAIGN”, sprite'y w locie.
+- **Wydanie 0.3 (1.12.2026)** z tymi poprawkami: `releases/amiga/UrbanStrike-0.3.zip`, `private/UrbanStrike-0.3-full.zip`
+  (0.2 do `private/old/`), `find_rom_bytes` 0 plików z bajtami ROM-u. Bez testu na Amidze (Amiga 1 zajęta przez
+  RoboCopa, Amiga 2 niedostępna z PC).
+
 ## Znane różnice względem oryginału
 
 Jeszcze żadne – gra nie uruchomiona.

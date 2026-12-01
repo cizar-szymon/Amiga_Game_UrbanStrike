@@ -124,12 +124,23 @@ static uint16_t vdp_read_data(void)
     return (hi << 8) | lo;
 }
 
+uint32_t md_dma_fills = 0;   /* diagnostyka: wypełnienia VRAM przez DMA (tryb 2) */
+static uint8_t s_fill_pending = 0;
+int md_dma_fill_off = 0;     /* diagnostyka PC (US_NOFILL): porównanie obrazu bez wypełnień */
+static void vdp_dma_fill(uint8_t value);
 static void vdp_write_data(uint16_t v)
 {
     vdp_write_data_byte((v >> 8) & 0xFF);
     md.vdp.addr++;
     vdp_write_data_byte(v & 0xFF);
     md.vdp.addr += md.vdp.regs[15] - 1;
+    /* Wypełnienie VRAM (DMA tryb 2, z Contry 1.12.2026 – wcześniej nigdy nie wykonywane):
+       po ustawieniu adresu z bitem DMA pierwszy zapis do portu danych idzie normalnie,
+       potem VDP wpisuje starszy bajt danych pod kolejne adresy (krok R15). */
+    if (s_fill_pending) {
+        s_fill_pending = 0;
+        if ((md.vdp.code & 0x0F) == 0x1 && !md_dma_fill_off) { md_dma_fills++; vdp_dma_fill((uint8_t)(v >> 8)); }
+    }
 }
 
 /* Wykonaj transfer DMA 68k → VRAM/CRAM/VSRAM na podstawie rejestrów 18–23
@@ -179,11 +190,12 @@ static void vdp_dma_fill(uint8_t value)
     uint32_t len = (((uint32_t)md.vdp.regs[20]) << 8) | md.vdp.regs[19];
     if (len == 0) len = 0x10000;
     md.vdp.gen++;
+    /* jak Genesis Plus GX: bajt pod kolejne adresy z krokiem R15, od adresu po pierwszym zapisie */
     for (uint32_t i = 0; i < len; i++) {
-        md.vdp.vram[(md.vdp.addr + i) & 0xFFFF] = value;
-        TILE_TOUCH((md.vdp.addr + i) & 0xFFFF);
+        md.vdp.vram[(md.vdp.addr ^ 1) & 0xFFFF] = value;
+        TILE_TOUCH(md.vdp.addr & 0xFFFF);
+        md.vdp.addr += md.vdp.regs[15];
     }
-    md.vdp.addr += len;
 }
 
 static void vdp_dma_copy(void)
@@ -215,8 +227,8 @@ static void vdp_control_write(uint16_t w)
                 /* 68k → VRAM/CRAM/VSRAM */
                 vdp_dma_from_68k();
             } else if (dma_mode == 2) {
-                /* VRAM fill – czeka na pierwszy zapis do portu danych */
-                /* zostanie zrealizowane w vdp_write_data gdy code=0x1 + dma flag */
+                /* VRAM fill – czeka na pierwszy zapis do portu danych (vdp_write_data) */
+                s_fill_pending = 1;
             } else {
                 /* VRAM copy */
                 vdp_dma_copy();

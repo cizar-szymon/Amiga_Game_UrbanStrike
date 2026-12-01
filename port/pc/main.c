@@ -295,6 +295,10 @@ int main(int argc, char **argv)
     }
 
     md_init(rom, rom_size);
+    { extern int md_dma_fill_off; if (getenv("US_NOFILL")) md_dma_fill_off = 1; }   /* test: bez wypełnień VRAM przez DMA */
+    if (getenv("US_LUT1719")) {              /* jak na Amidze: kolory 17-19 na pióra 64-66 (test maski) */
+        md_render_index_lut[17] = 64; md_render_index_lut[18] = 65; md_render_index_lut[19] = 66;
+    }
     if (getenv("US_NTSC")) {
         md.ntsc = 1;
         g_cycles_per_frame = 127841;
@@ -531,6 +535,8 @@ int main(int argc, char **argv)
             static int first_diff_frame = -1;
             md_render_frame(fast_idx);
             md_render_frame_slow(slow_idx);
+            if (getenv("US_LUT1719"))          /* wzorcowy: plany surowe indeksy, sprite'y już przez LUT (64-66 zostają) */
+                for (int i = 0; i < SCRW_R * SCRH_R; i++) if (slow_idx[i] < 64) slow_idx[i] = md_render_index_lut[slow_idx[i]];
             int diff_this_frame = 0;
             for (int i = 0; i < SCRW_R * SCRH_R; i++) {
                 if (fast_idx[i] != slow_idx[i]) {
@@ -571,6 +577,7 @@ int main(int argc, char **argv)
         }
     }
 
+    { extern uint32_t md_dma_fills; printf("[dma] wypełnienia VRAM: %u\n", (unsigned)md_dma_fills); }
     printf("[end] VDP regs:");
     for (int i = 0; i < 24; i++) printf(" %02X", md.vdp.regs[i]);
     printf("\n");
