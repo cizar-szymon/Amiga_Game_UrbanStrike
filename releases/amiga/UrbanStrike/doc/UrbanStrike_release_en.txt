@@ -5,6 +5,12 @@ Reporting a bug: press F10 in the game (with TCP/IP the report goes to the
 game server; without it, send the files from user/bugNNN). Always give the
 release number (in the Shell: Version "Urban Strike").
 
+0.6 (02.12.2026)
+- Settings window: the controls are listed by what they do in the game
+  (chain gun, Hydra rockets, Hellfire missiles, map and mission status,
+  pause), each with the key or button that does it in the chosen control
+  mode (keyboard, joystick, CD32 pad).
+
 0.5 (01.12.2026)
 - Play in the settings window saves the settings, starts the game and
   closes the window.

@@ -5,6 +5,12 @@ Fehler melden: im Spiel F10 drücken (mit TCP/IP geht die Meldung an den
 Spieleserver; ohne TCP/IP die Dateien aus user/bugNNN schicken). Immer die
 Versionsnummer angeben (in der Shell: Version "Urban Strike").
 
+0.6 (02.12.2026)
+- Einstellungsfenster: die Steuerung ist nach den Aktionen im Spiel
+  benannt (Bordkanone, Hydra-Raketen, Hellfire-Raketen, Karte und
+  Missionsstand, Pause), daneben die Taste oder der Knopf, der sie in der
+  gewählten Steuerungsart auslöst (Tastatur, Joystick, CD32-Pad).
+
 0.5 (01.12.2026)
 - Spielen im Einstellungsfenster speichert die Einstellungen, startet das
   Spiel und schließt das Fenster.

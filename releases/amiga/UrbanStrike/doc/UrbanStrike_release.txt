@@ -5,6 +5,12 @@ Zgloszenie bledu: F10 w grze (z TCP/IP zgloszenie idzie na serwer gier; bez
 niego wyslij pliki z user/bugNNN). Zawsze podaj numer wydania (w Shellu:
 Version "Urban Strike").
 
+0.6 (02.12.2026)
+- Okno ustawien: sterowanie opisane nazwami dzialan z gry (dzialko, rakiety
+  Hydra, pociski Hellfire, mapa i stan misji, pauza), a obok kazdego
+  dzialania klawisz albo przycisk, ktory je uruchamia w wybranym trybie
+  sterowania (klawiatura, joystick, pad CD32).
+
 0.5 (01.12.2026)
 - Graj w oknie ustawien zapisuje ustawienia, uruchamia gre i zamyka okno.
 

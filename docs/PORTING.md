@@ -625,6 +625,29 @@ Wzorzec: Contra `45d453c`, `abc7dd5` (to samo w RoboCop vs Terminator `bf38b8a`)
 - **Wydanie 0.5 (1.12.2026):** z tą zmianą, `REPORTTEST` w grze i WarpReport z `AUTOSEND`; historia wydań
   także po niemiecku (`UrbanStrike_release_de.txt`, bez ikony – nazwa z `.info` ma 31 znaków).
 
+## Okno startowe: nazwy działań z gry i pole według trybu sterowania (2.12.2026, decyzja użytkownika)
+
+- Lista sterowania pokazuje działania pod nazwami z gry, bez przycisków Segi: PL „Ruch w górę/dół/lewo/prawo”,
+  „Działko”, „Rakiety Hydra”, „Pociski Hellfire”, „Mapa i stan misji”, „Pauza”, „Zmiana broni” (EN „Move up…”,
+  „Chain gun”, „Hydra rockets”, „Hellfire missiles”, „Map and mission status”, „Pause”, „Next weapon”).
+  Znaczenie jak w grze: A działko, B Hydra, C Hellfire, Start mapa i stan misji. Okno nie ma wersji DE.
+- Pole obok działania pokazuje, czym je uruchamia wybrany tryb (`field_text()` w `launcher.c`), zmienia się
+  z wyborem urządzenia; „Zmień” tylko tam, gdzie da się zmienić:
+  - klawiatura: klawisze (zmienne), „Zmiana broni” wyłączona;
+  - joystick 1 przycisk / „1 strzał + 2 zmiana”: kierunki „Joystick”, trzy bronie „Przycisk 1” (wybrana broń),
+    zmiana broni Spacja (zmienna) albo „Przycisk 2”; mapa i pauza klawiszem (zmienne);
+  - „1 Gun + 2 Hellfire/Hydra”: działko „Przycisk 1”, Hydra i Hellfire „Przycisk 2”, zmiana klawiszem;
+  - pad CD32: kierunki „Krzyżak”, bronie, mapa, pauza – przyciski pada (zmienne), zmiana broni „-”.
+- Szerokość kolumny nazw liczona z czcionki ekranu, okno najwyżej 640 (przy topaz 8 zostaje 400).
+  Sprawdzone w WinUAE (OS 3.2, angielski): zrzuty okna we wszystkich pięciu trybach (ustawienia z pliku
+  `UrbanStrike.prefs`), wszystko mieści się w oknie. Polskich tekstów na ekranie nie oglądałem (WinUAE
+  bez polskiego Locale); są tej samej długości lub krótsze.
+- **Poprawka (Amiga 2, 2.12.2026):** zrzut pokazał napis „1 Fire + 2 Change” przy polach trybu „1 Gun +
+  2 Hellfire/Hydra”. Start z ustawień był poprawny (WinUAE, 5 trybów); tryb zmieniał się tylko zdarzeniem listy
+  urządzenia, które kod przyjmował też przy naciśnięciu (GADGETDOWN) z kodu zdarzenia. Teraz lista urządzenia
+  i portu tylko przy GADGETUP, wartość odczytana z gadżetu (`GTCY_Active`). Użytkownik sprawdził na Amidze 2
+  (rozwinięcie listy, zmiany trybu) – zgodne. Wydanie 0.6.
+
 ## Znane różnice względem oryginału
 
 Jeszcze żadne – gra nie uruchomiona.

@@ -45,21 +45,25 @@ enum { T_TITLE, T_SOUND, T_OUTPUT, T_ROTOR, T_ROTOR_NOTE, T_CONTROL, T_DEVICE, T
 static const char *txt_pl[T_COUNT] = {
     "Urban Strike - ustawienia", "Dzwiek", "Wyjscie:", "Nowe efekty: prawdziwy dzwiek smiglowca",
     "(wylaczone = dzwiek wirnika z Mega Drive)", "Sterowanie", "Urzadzenie:", "Dzialanie", "Klawisz",
-    "Zmien", "Zmiana broni:", "Port:", "Pokazuj bron w rogu", "Graj", "Zapisz", "Wyjdz",
+    "Zmien", "Zmiana broni", "Port:", "Pokazuj bron w rogu", "Graj", "Zapisz", "Wyjdz",
     "Nacisnij klawisz...", "P = pauza, Esc = koniec. Obraz zawsze AUTO.",
     "Nie mozna uruchomic gry (UrbanStrikeNative).", "Domyslne", "Nacisnij przycisk...",
     "Brak ROM-u gry.\nWloz zrzut kartridza Urban Strike (USA, Europe)\njako rom/urbanstrike.md (2 MB) - patrz doc/Install.txt." };
 static const char *txt_en[T_COUNT] = {
     "Urban Strike - settings", "Sound", "Output:", "New effects: real helicopter sound",
     "(off = rotor sound of the Mega Drive)", "Controls", "Device:", "Action", "Key",
-    "Change", "Next weapon:", "Port:", "Show weapon in corner", "Play", "Save", "Quit",
+    "Change", "Next weapon", "Port:", "Show weapon in corner", "Play", "Save", "Quit",
     "Press a key...", "P = pause, Esc = quit. Display always AUTO.",
     "Cannot start the game (UrbanStrikeNative).", "Default", "Press a button...",
     "The game ROM is missing.\nPut your dump of the Urban Strike (USA, Europe) cartridge\nas rom/urbanstrike.md (2 MB) - see doc/Install.txt." };
 static const char **T = txt_en;
 
-static const char *act_pl[9] = { "Gora", "Dol", "Lewo", "Prawo", "Gun (A)", "Hydra (B)", "Hellfire (C)", "Mapa (Start)", "Pauza" };
-static const char *act_en[9] = { "Up", "Down", "Left", "Right", "Gun (A)", "Hydra (B)", "Hellfire (C)", "Map (Start)", "Pause" };
+/* Działania pod nazwami z gry, bez przycisków Segi (użytkownik 2.12.2026): kierunki to lot
+   (pieszo: chód), A działko, B rakiety Hydra, C pociski Hellfire, Start mapa i stan misji. */
+static const char *act_pl[9] = { "Ruch w gore", "Ruch w dol", "Ruch w lewo", "Ruch w prawo", "Dzialko",
+                                 "Rakiety Hydra", "Pociski Hellfire", "Mapa i stan misji", "Pauza" };
+static const char *act_en[9] = { "Move up", "Move down", "Move left", "Move right", "Chain gun",
+                                 "Hydra rockets", "Hellfire missiles", "Map and mission status", "Pause" };
 static const char **ACT = act_en;
 
 static STRPTR dev_pl[] = { "Klawiatura", "Joystick, 1 przycisk", "Joystick 2 przyciski: 1 strzal + 2 zmiana",
@@ -168,7 +172,7 @@ static const char *keyname(int a)
 enum { G_OUT = 1, G_ROTOR, G_DEVICE, G_KEY0 = 10, G_CHG0 = 20, G_PORT = 40, G_HUD, G_PLAY, G_SAVE, G_QUIT, G_DEFAULT };
 static struct Screen *scr;
 static APTR vi;
-static struct Gadget *glist, *g_keytxt[10], *g_chg[10], *g_port_g, *g_hud_g;
+static struct Gadget *glist, *g_keytxt[10], *g_chg[10], *g_port_g, *g_hud_g, *g_dev_g;
 static struct Window *win;
 static int waiting = -1;                          /* działanie czekające na klawisz */
 static int waiting_pad = 0;                       /* 1 = czeka na przycisk pada CD32 */
@@ -240,38 +244,53 @@ static WORD sec_y[3];                             /* ramki sekcji (y, do DrawBev
 static WORD sec_h[3];
 static WORD win_w, row_h, lx;
 
+/* Pole przy działaniu: czym je uruchamia wybrany tryb sterowania (użytkownik 2.12.2026);
+   *edit = 1, gdy klawisz / przycisk pada można zmienić. */
+static const char *field_text(int a, int *edit)
+{
+    int pl = T == txt_pl;
+    const char *b1 = pl ? "Przycisk 1" : "Button 1", *b2 = pl ? "Przycisk 2" : "Button 2";
+    *edit = 1;
+    switch (P.control) {
+    case 0: return keyname(a);                                       /* klawiatura */
+    case 4:                                                          /* pad CD32 */
+        if (a < 4) { *edit = 0; return pl ? "Krzyzak" : "D-pad"; }
+        if (a < 9) return padname(a);
+        *edit = 0; return "-";
+    default:                                                         /* joystick */
+        if (a < 4) { *edit = 0; return "Joystick"; }
+        if (a >= 4 && a <= 6) {
+            *edit = 0;
+            if (P.control == 3) return a == 4 ? b1 : b2;             /* 1 działko, 2 Hellfire/Hydra */
+            return b1;                                               /* wybrana broń */
+        }
+        if (a == 9 && P.control == 2) { *edit = 0; return b2; }      /* przycisk 2 = zmiana */
+        return keyname(a);                                           /* mapa, pauza, zmiana: klawisz */
+    }
+}
+
 static void set_disabled(void)
 {
     int joy = P.control >= 1 && P.control <= 3;
-    int nextw = P.control == 1 || P.control == 3;     /* JOY1, JOY2A: zmiana broni klawiszem */
-    GT_SetGadgetAttrs(g_keytxt[9], win, NULL, GA_Disabled, !nextw, TAG_DONE);
-    GT_SetGadgetAttrs(g_chg[9], win, NULL, GA_Disabled, !nextw, TAG_DONE);
+    int nextw = P.control >= 1 && P.control <= 3;     /* zmiana broni tylko dla joysticka */
     GT_SetGadgetAttrs(g_port_g, win, NULL, GA_Disabled, P.control == 0, TAG_DONE);
     /* napis broni tylko dla joysticka: przy klawiaturze / padzie CD32 pole
        wyłączone i odznaczone (P.hud zostaje na powrót do joysticka) */
     GT_SetGadgetAttrs(g_hud_g, win, NULL, GA_Disabled, !joy, GTCB_Checked, joy && P.hud, TAG_DONE);
-    /* joystick / pad CD32 dają kierunki same – klawisze kierunków zablokowane */
-    for (int a = 0; a < 4; a++) {
-        const char *src = P.control == 0 ? keyname(a)
-                        : P.control == 4 ? (T == txt_pl ? "Pad CD32" : "CD32 pad") : "Joystick";
-        GT_SetGadgetAttrs(g_keytxt[a], win, NULL, GA_Disabled, P.control != 0,
-                          GTTX_Text, (ULONG)src, TAG_DONE);
-        GT_SetGadgetAttrs(g_chg[a], win, NULL, GA_Disabled, P.control != 0, TAG_DONE);
-    }
-    /* pad CD32: bronie, mapa i pauza na przyciskach pada (do zmiany) – nazwy przycisków */
-    for (int a = 4; a < 9; a++) {
-        GT_SetGadgetAttrs(g_keytxt[a], win, NULL, GA_Disabled, FALSE, GTTX_Text,
-                          (ULONG)(P.control == 4 ? padname(a) : keyname(a)), TAG_DONE);
-        GT_SetGadgetAttrs(g_chg[a], win, NULL, GA_Disabled, FALSE, TAG_DONE);
+    for (int a = 0; a < 10; a++) {
+        int edit, off = (a == 9 && !nextw);
+        const char *t = field_text(a, &edit);
+        GT_SetGadgetAttrs(g_keytxt[a], win, NULL, GA_Disabled, off, GTTX_Text, (ULONG)t, TAG_DONE);
+        GT_SetGadgetAttrs(g_chg[a], win, NULL, GA_Disabled, off || !edit, TAG_DONE);
     }
 }
 
 static void show_key(int a)
 {
     const char *t;
+    int edit;
     if (waiting == a) t = waiting_pad ? T[T_PRESSPAD] : T[T_PRESS];
-    else if (P.control == 4 && a >= 4 && a <= 8) t = padname(a);
-    else t = keyname(a);
+    else t = field_text(a, &edit);
     GT_SetGadgetAttrs(g_keytxt[a], win, NULL, GTTX_Text, (ULONG)t, TAG_DONE);
 }
 
@@ -302,9 +321,20 @@ static int open_window(void)
     int fh = ta->ta_YSize;
     row_h = fh + 6;
     int top = scr->WBorTop + fh + 1;
-    win_w = 400;
     lx = 20;
-    int bx = 140, bw = 140, cw = 92;              /* kolumna klawisza, przycisk „Zmień” */
+    /* kolumna nazw działań według najdłuższej nazwy (czcionka ekranu); okno najwyżej 640 */
+    int lw = 0;
+    for (int a = 0; a < 10; a++) {
+        const char *t = a < 9 ? ACT[a] : T[T_NEXTW];
+        int w = TextLength(&scr->RastPort, (STRPTR)t, strlen(t));
+        if (w > lw) lw = w;
+    }
+    int bw = 140, cw = 92;                        /* kolumna klawisza, przycisk „Zmień” */
+    int bx = lx + 12 + lw + 10;                   /* lampka, nazwa, odstęp */
+    if (bx < 140) bx = 140;
+    win_w = bx + bw + 8 + cw + lx;
+    if (win_w < 400) win_w = 400;
+    if (win_w > 640) { bw -= win_w - 640; win_w = 640; }
 
     g = CreateContext(&glist);
     memset(&ng, 0, sizeof ng);
@@ -328,7 +358,7 @@ static int open_window(void)
     y += fh + 6;                                  /* napis „Urządzenie:” nad menu (draw_frames) */
     ng.ng_LeftEdge = lx; ng.ng_TopEdge = y; ng.ng_Width = win_w - 2 * lx; ng.ng_Height = fh + 6;
     ng.ng_GadgetText = NULL; ng.ng_GadgetID = G_DEVICE; ng.ng_Flags = 0;
-    g = CreateGadget(CYCLE_KIND, g, &ng, GTCY_Labels, (ULONG)(T == txt_pl ? dev_pl : dev_en),
+    g = g_dev_g = CreateGadget(CYCLE_KIND, g, &ng, GTCY_Labels, (ULONG)(T == txt_pl ? dev_pl : dev_en),
                      GTCY_Active, P.control, TAG_DONE);
     y += row_h + 8;
     for (int a = 0; a < 10; a++) {
@@ -505,11 +535,22 @@ int main(void)
                     int id = gad->GadgetID;
                     if (id == G_OUT) P.ahi = code;
                     else if (id == G_ROTOR) P.rotor_real = (gad->Flags & GFLG_SELECTED) != 0;
-                    else if (id == G_DEVICE) {
-                        P.control = code; set_disabled(); sel_reset(); open_lowlevel();
+                    /* Listy (cycle) tylko przy GADGETUP i z wartością odczytaną z gadżetu
+                       (2.12.2026, Amiga 2: pola trybu „1 Gun + 2 Hellfire/Hydra” przy napisie
+                       „1 Fire + 2 Change” – zdarzenie listy z innym kodem niż pokazana pozycja,
+                       np. przy rozwijanej liście cycle w OS 3.2 zamkniętej bez wyboru). */
+                    else if (id == G_DEVICE && cls == IDCMP_GADGETUP) {
+                        LONG act = P.control;
+                        GT_GetGadgetAttrs(g_dev_g, win, NULL, GTCY_Active, (ULONG)&act, TAG_DONE);
+                        if (act >= 0 && act <= 4) P.control = (int)act;
+                        set_disabled(); sel_reset(); open_lowlevel();
                         memset(lamp_key, 0, sizeof lamp_key); draw_lamps(1);
                     }
-                    else if (id == G_PORT) { P.port = code; open_lowlevel(); }
+                    else if (id == G_PORT && cls == IDCMP_GADGETUP) {
+                        LONG act = P.port;
+                        GT_GetGadgetAttrs(g_port_g, win, NULL, GTCY_Active, (ULONG)&act, TAG_DONE);
+                        P.port = (act == 1); open_lowlevel();
+                    }
                     else if (id == G_HUD) P.hud = (gad->Flags & GFLG_SELECTED) != 0;
                     else if (id >= G_CHG0 && id < G_CHG0 + 10) {
                         if (waiting >= 0) { int o = waiting; waiting = -1; waiting_pad = 0; show_key(o); }
