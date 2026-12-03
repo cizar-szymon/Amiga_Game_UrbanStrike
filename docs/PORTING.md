@@ -648,6 +648,21 @@ Wzorzec: Contra `45d453c`, `abc7dd5` (to samo w RoboCop vs Terminator `bf38b8a`)
   i portu tylko przy GADGETUP, wartość odczytana z gadżetu (`GTCY_Active`). Użytkownik sprawdził na Amidze 2
   (rozwinięcie listy, zmiany trybu) – zgodne. Wydanie 0.6.
 
+## Wspólne poprawki portów MD z BattleTech / SoR2 (3.12.2026, bez wydania)
+
+| Punkt | Dotyczy Urban Strike? | Co zrobione |
+|---|---|---|
+| 1. `is_md_io()` maskował adres do 24 bitów (BattleTech `9a8a0cb`) | tak – ten sam kod | `bus_fast.c`: tylko adresy z górnym bajtem `$00`/`$FF` są portami MD |
+| 2. Ekran RTG wyższy niż 224 linie (BattleTech `c8d245e`) | tak – ekran otwierany na 224 linie | `main_native.c`: wysokość ekranu z `DTAG_DIMS` trybu (gdy 225–256), obraz na środku, pasy piórem 255 (czarny) w `blit_move16` i `WriteChunkyPixels`; gra używa tylko trybu H40 320×224 |
+| 3. Rejestry sterujące portów `$A10008–$A1000D` (BattleTech `d5c9c5d`) | tak – `$A10009/B` zwracały TH pada | `md/md.c`: `$A10009/B/D` = ostatnio zapisana wartość (po włączeniu 0), `$A10008/A/C` = 0. Gra przechodzi teraz zimny start; RAM na PC z MAME (klatki 120/300/600): 100 % / 99,83 % / 99,55 % jak przed zmianą – różnią się tylko liczniki klatek (o 3), ustawienia domyślne bez zmian |
+| 4. `lines_slow` bez `md_render_pk_forget` | nie – Urban Strike nie ma renderera linia po linii (`vdp_lines.inc`) | – |
+| 5. Częstotliwość nagłówka WAV | nie – nagrania z wersji PAL (bez `US_NTSC`), 52 781 Hz poprawne, `snd_convert.py` liczy z 52 781 | – |
+
+Sprawdzenie: PC `US_LUT1719=1 US_CHECK_RENDER=1`, 4500 klatek `flight1`, `foot1`, `options`: 0 różnic.
+Amiga 1 (A1200 + Warp 1260, OS 3.2.2.1): ekran CLUT ma tryb 320×240 – obraz na środku, pasy 8 linii u góry
+i u dołu czarne (zrzuty: tytuł, menu, intro, lot w misji ze skryptu `flight1`). Wyjście Esc z menu, w `Status`
+brak procesu gry, `Avail FLUSH` przed / po: Chip i Fast 0 B różnicy.
+
 ## Znane różnice względem oryginału
 
 Jeszcze żadne – gra nie uruchomiona.

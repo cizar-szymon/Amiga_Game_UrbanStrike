@@ -23,6 +23,11 @@
 #endif
 #include <string.h>
 #include <stdio.h>
+/* Rejestry sterowania portów $A10009 / $A1000B / $A1000D (kierunek linii, ostatnio zapisana wartość; po włączeniu 0),
+   $A10008 / $A1000A / $A1000C = 0. Wspólna poprawka portów MD (BattleTech d5c9c5d, 3.12.2026): kod startowy Segi
+   `tst.l $A10008 ; bne ; tst.w $A1000C ; bne` – przy zerach pełna inicjalizacja (zimny start). Wcześniej $A10009/B
+   zwracały stan TH pada ($40). */
+uint8_t md_io_ctrl[3] = { 0, 0, 0 };
 
 md_state_t md;
 static uint8_t md_ram_storage[0x10000];
@@ -62,6 +67,7 @@ void md_init(const uint8_t *rom, size_t rom_size)
     /* TH obu padów zaczyna „1" (podciąg w szynie). */
     md.pad1.th = 1;
     md.pad2.th = 1;
+    md_io_ctrl[0] = md_io_ctrl[1] = md_io_ctrl[2] = 0;
     md.z80_reset = 1;                        /* MD startuje z Z80 w resecie */
     /* Udawana odpowiedź Z80: flaga „driver ready" w Z80 RAM.
        Gra po załadowaniu sterownika czeka na $A0004F == $FF (wait_z80_ready
@@ -339,8 +345,10 @@ uint32_t md_read8(uint32_t a)
     if (a == 0xA10001) return md.ntsc ? 0x80 : 0xA0;   /* USA/NTSC albo Europa/PAL, model 1 */
     if (a == 0xA10003) return pad_read(&md.pad1);
     if (a == 0xA10005) return pad_read(&md.pad2);
-    if (a == 0xA10009) return md.pad1.th ? 0x40 : 0x00;
-    if (a == 0xA1000B) return md.pad2.th ? 0x40 : 0x00;
+    if (a == 0xA10009) return md_io_ctrl[0];
+    if (a == 0xA1000B) return md_io_ctrl[1];
+    if (a == 0xA1000D) return md_io_ctrl[2];
+    if (a == 0xA10008 || a == 0xA1000A || a == 0xA1000C) return 0x00;
     /* Z80 BUSREQ ($A11100) – bit 0 = 0 znaczy "granted" */
     if (a == 0xA11100) return 0x00;
     if (a == 0xA11101) return 0x00;
@@ -389,7 +397,9 @@ void md_write8(uint32_t a, uint32_t v)
     if (a >= 0xA04000 && a <= 0xA04003) { if (md_ym_write_hook) md_ym_write_hook(a & 3, v); return; }
     if (a == 0xA10003)                  { pad_write(&md.pad1, v); return; }
     if (a == 0xA10005)                  { pad_write(&md.pad2, v); return; }
-    if (a == 0xA10009 || a == 0xA1000B) return;      /* pad ctrl dir – ignoruj */
+    if (a == 0xA10009) { md_io_ctrl[0] = (uint8_t)v; return; }   /* kierunek linii portu – tylko do odczytu zwrotnego */
+    if (a == 0xA1000B) { md_io_ctrl[1] = (uint8_t)v; return; }
+    if (a == 0xA1000D) { md_io_ctrl[2] = (uint8_t)v; return; }
     /* Bajt parzysty = górny bajt słowa: $100 = BUSREQ / wyjście z resetu. */
     if (a == 0xA11100) { md.z80_busreq = v ? 1 : 0; if (md_z80_ctrl_hook) md_z80_ctrl_hook(md.z80_busreq, md.z80_reset); return; }
     if (a == 0xA11200) { md.z80_reset  = v ? 0 : 1; if (md_z80_ctrl_hook) md_z80_ctrl_hook(md.z80_busreq, md.z80_reset); return; }

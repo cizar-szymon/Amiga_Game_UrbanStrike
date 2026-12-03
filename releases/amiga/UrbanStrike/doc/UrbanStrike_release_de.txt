@@ -5,6 +5,13 @@ Fehler melden: im Spiel F10 drücken (mit TCP/IP geht die Meldung an den
 Spieleserver; ohne TCP/IP die Dateien aus user/bugNNN schicken). Immer die
 Versionsnummer angeben (in der Shell: Version "Urban Strike").
 
+0.7 (03.12.2026)
+- Das Bild steht in der Mitte des Bildschirms mit schwarzen Streifen oben
+  und unten, wenn die Grafikkarte einen 320x240-Bildschirm liefert.
+- Das Spiel startet wie die Konsole nach dem Einschalten (volle
+  Anfangseinstellungen).
+- Stabiler Betrieb, egal wo das System den Speicher des Spiels anlegt.
+
 0.6 (02.12.2026)
 - Einstellungsfenster: die Steuerung ist nach den Aktionen im Spiel
   benannt (Bordkanone, Hydra-Raketen, Hellfire-Raketen, Karte und

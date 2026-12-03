@@ -3,6 +3,6 @@
    (PORTING_PLAN faza 5: 0.xx beta, 1.xx wydania). tools/make_release.sh
    czyta go stąd i sprawdza $VER w obu programach. */
 #ifndef US_VERSION
-#define US_VERSION "0.6"
-#define US_DATE    "02.12.2026"
+#define US_VERSION "0.7"
+#define US_DATE    "03.12.2026"
 #endif

@@ -493,9 +493,16 @@ static ULONG g_sr_n = 0;
 struct Library            *P96Base = NULL;   /* nagłówek proto/Picasso96.h deklaruje extern */
 static struct Screen      *g_screen = NULL;
 static ULONG               g_pal_prev[64];
-static ULONG               g_loadrgb[4 + 66 * 3 + 2];
+static ULONG               g_loadrgb[4 + 66 * 3 + 2 + 8];   /* + pióro pasów PEN_BORDER */
 #define SCR_W 320
 #define SCR_H 224
+/* Tryb RTG bywa wyższy niż 224 linie (Amiga 2: „320x240 8bit”): ekran ma wtedy wysokość trybu, obraz gry
+   na środku, pasy u góry i u dołu piórem 255 (czarne). Bez tego linie pod obrazem pokazywały pamięć spoza
+   bitmapy (BattleTech c8d245e, 3.12.2026; przeniesione do Urban Strike). */
+#define PEN_BORDER 255
+static int g_scr_h = SCR_H, g_scr_y0 = 0;
+static uint8_t g_border_raw[SCR_W * 16 + 16];
+static uint8_t *g_border = NULL;              /* SCR_W × 16, wyrównane do 16, pióro PEN_BORDER */
 static uint8_t g_indexed_own[SCR_W * SCR_H];   /* render w tykaczu (zapas: VBlank z trapu) */
 static ULONG   g_rgb[SCR_W * SCR_H];
 static ULONG   g_pal_own[64];
@@ -582,17 +589,24 @@ static struct Window *tick_open_window(void)
                                              P96BIDTAG_Depth, 8, TAG_DONE);
             if (modeID != INVALID_ID) {
                 struct NameInfo ni;
+                struct DimensionInfo di;
                 g_mode_id = modeID;
                 if (GetDisplayInfoData(NULL, (UBYTE *)&ni, sizeof ni, DTAG_NAME, modeID) > 0)
                     strncpy(g_mode_name, (char *)ni.Name, sizeof g_mode_name - 1);
+                if (GetDisplayInfoData(NULL, (UBYTE *)&di, sizeof di, DTAG_DIMS, modeID) > 0) {
+                    int mh = di.Nominal.MaxY - di.Nominal.MinY + 1;
+                    if (mh > SCR_H && mh <= SCR_H + 32) { g_scr_h = mh; g_scr_y0 = (mh - SCR_H) / 2; }
+                }
             }
+            g_border = (uint8_t *)(((ULONG)g_border_raw + 15) & ~15UL);
+            memset(g_border, PEN_BORDER, SCR_W * 16);
             /* Ekran przez intuition OpenScreenTags z trybem P96, nie p96OpenScreenTags:
                tylko na takim AllocScreenBuffer/ChangeScreenBuffer działa i odpowiedź
                dbi_DispMessage przychodzi przy odświeżeniu HDMI (vsynctest na Amidze 2,
                30.11.2026: 59,9 Hz; na ekranie p96OpenScreenTags AllocScreenBuffer = NULL). */
             if (modeID != INVALID_ID)
                 g_screen = OpenScreenTags(NULL, SA_DisplayID, modeID,
-                                          SA_Width, SCR_W, SA_Height, SCR_H,
+                                          SA_Width, SCR_W, SA_Height, g_scr_h,
                                           SA_Depth, 8, SA_Quiet, TRUE,
                                           SA_ShowTitle, FALSE, SA_Type, CUSTOMSCREEN,
                                           SA_Title, (ULONG)"Urban Strike", TAG_DONE);
@@ -606,7 +620,7 @@ static struct Window *tick_open_window(void)
             md_render_index_lut[17] = 64; md_render_index_lut[18] = 65; md_render_index_lut[19] = 66;
             struct Window *fw = OpenWindowTags(NULL,
                 WA_CustomScreen, (ULONG)g_screen,
-                WA_Left, 0, WA_Top, 0, WA_Width, SCR_W, WA_Height, SCR_H,
+                WA_Left, 0, WA_Top, 0, WA_Width, SCR_W, WA_Height, g_scr_h,
                 WA_Backdrop, TRUE, WA_Borderless, TRUE, WA_Activate, TRUE,
                 WA_RMBTrap, TRUE, WA_IDCMP, IDCMP_RAWKEY | IDCMP_CLOSEWINDOW,
                 TAG_DONE);
@@ -664,7 +678,12 @@ static int blit_move16(struct BitMap *bm, const uint8_t *src)
     if (ri.RGBFormat == RGBFB_CLUT && ri.Memory && ((ULONG)ri.Memory & 15) == 0
         && ri.BytesPerRow >= SCR_W && (ri.BytesPerRow & 15) == 0) {
         CacheClearE((APTR)src, SCR_W * SCR_H, CACRF_ClearD);
-        us_copy_rows16(src, ri.Memory, SCR_W, SCR_H, (ULONG)ri.BytesPerRow);
+        UBYTE *dm = (UBYTE *)ri.Memory;
+        us_copy_rows16(src, dm + g_scr_y0 * ri.BytesPerRow, SCR_W, SCR_H, (ULONG)ri.BytesPerRow);
+        if (g_scr_y0 && g_border) {                  /* pasy nad i pod obrazem */
+            us_copy_rows16(g_border, dm, SCR_W, g_scr_y0, (ULONG)ri.BytesPerRow);
+            us_copy_rows16(g_border, dm + (g_scr_y0 + SCR_H) * ri.BytesPerRow, SCR_W, g_scr_h - SCR_H - g_scr_y0, (ULONG)ri.BytesPerRow);
+        }
         ok = 1;
         g_blit_m16++;
     }
@@ -1466,6 +1485,8 @@ static void tick_frame(struct Window *w, uint8_t *pad)
             g_loadrgb[k++] = (2UL << 16) | PEN_BLACK;      /* stałe pióra nakładek: czarny, biały */
             g_loadrgb[k++] = 0; g_loadrgb[k++] = 0; g_loadrgb[k++] = 0;
             g_loadrgb[k++] = 0xFFFFFFFFUL; g_loadrgb[k++] = 0xFFFFFFFFUL; g_loadrgb[k++] = 0xFFFFFFFFUL;
+            g_loadrgb[k++] = (1UL << 16) | PEN_BORDER;     /* pasy nad / pod obrazem */
+            g_loadrgb[k++] = 0; g_loadrgb[k++] = 0; g_loadrgb[k++] = 0;
             g_loadrgb[k++] = 0;
             LoadRGB32(&g_screen->ViewPort, g_loadrgb);
             memcpy(g_pal_prev, g_pal, sizeof(g_pal_prev));
@@ -1473,7 +1494,12 @@ static void tick_frame(struct Window *w, uint8_t *pad)
         /* Kolory 17-19 → 64-66 robi renderer przez md_render_index_lut (0 ms). */
         if (TimerBase) ReadEClock(&t2);
         if (!(g_out_rp && blit_move16(g_out_rp->BitMap, g_indexed))) {
-            WriteChunkyPixels(g_out_rp ? g_out_rp : w->RPort, 0, 0, SCR_W - 1, SCR_H - 1, g_indexed, SCR_W);
+            struct RastPort *orp = g_out_rp ? g_out_rp : w->RPort;
+            WriteChunkyPixels(orp, 0, g_scr_y0, SCR_W - 1, g_scr_y0 + SCR_H - 1, g_indexed, SCR_W);
+            if (g_scr_y0 && g_border) {
+                WriteChunkyPixels(orp, 0, 0, SCR_W - 1, g_scr_y0 - 1, g_border, SCR_W);
+                WriteChunkyPixels(orp, 0, g_scr_y0 + SCR_H, SCR_W - 1, g_scr_h - 1, g_border, SCR_W);
+            }
             g_blit_wcp++;
         }
     } else {

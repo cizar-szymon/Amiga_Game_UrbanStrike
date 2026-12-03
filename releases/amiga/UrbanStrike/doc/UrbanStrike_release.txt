@@ -5,6 +5,12 @@ Zgloszenie bledu: F10 w grze (z TCP/IP zgloszenie idzie na serwer gier; bez
 niego wyslij pliki z user/bugNNN). Zawsze podaj numer wydania (w Shellu:
 Version "Urban Strike").
 
+0.7 (03.12.2026)
+- Obraz na srodku ekranu z czarnymi pasami u gory i u dolu, gdy karta
+  graficzna daje ekran 320x240.
+- Gra startuje jak konsola po wlaczeniu (pelne ustawienia poczatkowe).
+- Stabilniejsza praca niezaleznie od tego, gdzie system przydzieli pamiec gry.
+
 0.6 (02.12.2026)
 - Okno ustawien: sterowanie opisane nazwami dzialan z gry (dzialko, rakiety
   Hydra, pociski Hellfire, mapa i stan misji, pauza), a obok kazdego
